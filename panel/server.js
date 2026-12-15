@@ -33,6 +33,7 @@ for (const method of ['get', 'post', 'put', 'patch', 'delete']) {
 const PORT = process.env.PANEL_PORT || process.env.PORT || 10000;
 const NODE_ENV = process.env.NODE_ENV || 'production';
 const IS_PROD = NODE_ENV === 'production';
+const ON_VERCEL = !!process.env.VERCEL;
 
 // ═══ ENV ═══
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -132,7 +133,9 @@ async function ttlCached(key, ms, fn) {
 }
 function baseUrl() {
   return process.env.PANEL_URL
-    || (process.env.RENDER_EXTERNAL_HOSTNAME ? `https://${process.env.RENDER_EXTERNAL_HOSTNAME}` : `http://localhost:${PORT}`);
+    || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null)
+    || (process.env.RENDER_EXTERNAL_HOSTNAME ? `https://${process.env.RENDER_EXTERNAL_HOSTNAME}` : null)
+    || `http://localhost:${PORT}`;
 }
 function genKeyCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -2566,6 +2569,16 @@ app.post('/api/dev/notifications', requireStaff, csrfProtect, async (req, res) =
 // ═══════════════════════════════════════════════════════════
 // PÁGINAS PÚBLICAS
 // ═══════════════════════════════════════════════════════════
+// Limpeza periódica via Vercel Cron (setInterval não funciona em serverless)
+app.get('/api/cron/cleanup', async (req, res) => {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
+    return res.status(401).json({ ok: false });
+  }
+  await cleanupJob();
+  res.json({ ok: true });
+});
+
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 app.get('/login', (req, res) => res.sendFile(path.join(__dirname, 'public', 'login.html')));
 app.get('/register', (req, res) => res.sendFile(path.join(__dirname, 'public', 'register.html')));
@@ -2644,8 +2657,10 @@ async function cleanupJob() {
     console.log('[cleanup] executado');
   } catch (e) { console.error('[cleanup]', e.message); }
 }
-setTimeout(cleanupJob, 60 * 1000).unref();
-setInterval(cleanupJob, 6 * 60 * 60 * 1000).unref();
+if (!ON_VERCEL) {
+  setTimeout(cleanupJob, 60 * 1000).unref();
+  setInterval(cleanupJob, 6 * 60 * 60 * 1000).unref();
+}
 
 // ═══════════════════════════════════════════════════════════
 // PROCESS HANDLERS
@@ -2656,22 +2671,22 @@ process.on('uncaughtException', (e) => console.error('uncaughtException:', e?.me
 // ═══════════════════════════════════════════════════════════
 // BOOT
 // ═══════════════════════════════════════════════════════════
-const server = app.listen(PORT, () => {
-  console.log(`[PANEL v6.2.0] Rodando na porta ${PORT}`);
-  console.log(`NODE_ENV=${NODE_ENV}`);
-  console.log(`Painel URL: ${baseUrl()}`);
-});
-// O balanceador do Render mantém conexões abertas por ~60s: o Node precisa mantê-las por mais tempo,
-// senão aparecem 502 esporádicos.
-server.keepAliveTimeout = 65 * 1000;
-server.headersTimeout = 70 * 1000;
+if (!ON_VERCEL) {
+  const server = app.listen(PORT, () => {
+    console.log(`[PANEL v6.2.0] Rodando na porta ${PORT}`);
+    console.log(`NODE_ENV=${NODE_ENV}`);
+    console.log(`Painel URL: ${baseUrl()}`);
+  });
+  server.keepAliveTimeout = 65 * 1000;
+  server.headersTimeout = 70 * 1000;
 
-function shutdown(signal) {
-  console.log(`[PANEL] ${signal} recebido — encerrando com segurança...`);
-  server.close(() => process.exit(0));
-  setTimeout(() => process.exit(0), 10 * 1000).unref();
+  const shutdown = (signal) => {
+    console.log(`[PANEL] ${signal} recebido — encerrando com segurança...`);
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 10 * 1000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
 
 module.exports = app;
