@@ -770,6 +770,45 @@ async function loadQuickStats() {
   refreshIcons(wrap);
 }
 
+
+// ═══════════════════════════════════════════════════════════
+// TEMA DOS GRÁFICOS (Chart.js) — paleta "Polar"
+// ═══════════════════════════════════════════════════════════
+function frioChartTheme() {
+  const ice = '#6fdcff', grid = 'rgba(150,200,255,.07)', tick = '#7d90a8', panel = '#0b121b';
+  if (window.Chart) {
+    Chart.defaults.font.family = "'Geist','Geist Mono',system-ui,sans-serif";
+    Chart.defaults.font.size = 11;
+    Chart.defaults.color = tick;
+  }
+  const tooltip = { backgroundColor:'#0a1018', borderColor:'rgba(150,200,255,.2)', borderWidth:1, titleColor:'#eef5fd', bodyColor:'#b4c3d6', padding:10, cornerRadius:8, displayColors:true, boxPadding:4 };
+  const legend = { position:'bottom', labels:{ color:'#b4c3d6', usePointStyle:true, pointStyle:'rectRounded', boxWidth:8, boxHeight:8, padding:12 } };
+  return {
+    ice, panel, muted:'#4a5b72',
+    tiers:['#94a8bd','#5fd4f4','#b69cff','#ffc864'],
+    roles:['#ffc864','#ff6b6b','#b69cff','#3ddc97','#5b6d84'],
+    areaFill(canvas) {
+      const ctx = canvas.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, canvas.parentElement?.clientHeight || 230);
+      g.addColorStop(0, 'rgba(111,220,255,.28)'); g.addColorStop(1, 'rgba(111,220,255,0)');
+      return g;
+    },
+    cartesian(extra = {}) {
+      const horizontal = extra.indexAxis === 'y';
+      return { responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
+        plugins:{ legend:{ display:false }, tooltip },
+        scales:{
+          x:{ beginAtZero:horizontal, grid:{ color:horizontal ? grid : 'transparent', drawTicks:false }, border:{ display:false }, ticks:{ color:tick, maxTicksLimit:horizontal ? 6 : 8, padding:8 } },
+          y:{ beginAtZero:true, grid:{ color:horizontal ? 'transparent' : grid, drawTicks:false }, border:{ display:false }, ticks:{ color:tick, padding:8, maxTicksLimit:horizontal ? 8 : 5 } },
+        }, ...extra };
+    },
+    doughnut() {
+      return { responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:{ legend, tooltip } };
+    },
+    line() { return this.cartesian(); },
+  };
+}
+
 async function loadDashCharts() {
   const wrap = $('dashCharts');
   if (!wrap) return;
@@ -779,55 +818,55 @@ async function loadDashCharts() {
   const c = rc.charts || {};
   wrap.classList.remove('hidden');
   wrap.innerHTML = `
-    <div class="chart-card"><h4>${icon('line-chart')} Keys por dia (30d)</h4><canvas id="chartKeysByDay"></canvas></div>
-    <div class="chart-card"><h4>${icon('pie-chart')} Keys por tier</h4><canvas id="chartKeysTier"></canvas></div>
-    <div class="chart-card"><h4>${icon('users')} Usuários por função</h4><canvas id="chartUsersRole"></canvas></div>
-    <div class="chart-card"><h4>${icon('bar-chart-3')} Planos ativos</h4><canvas id="chartUsersPlan"></canvas></div>
-    <div class="chart-card" style="grid-column:1/-1"><h4>${icon('trophy')} Top 10 servidores</h4><canvas id="chartTopServers"></canvas></div>`;
+    <div class="chart-card"><h4>${icon('line-chart')} Keys por dia (30d)</h4><div class="chart-box"><canvas id="chartKeysByDay"></canvas></div></div>
+    <div class="chart-card"><h4>${icon('pie-chart')} Keys por tier</h4><div class="chart-box"><canvas id="chartKeysTier"></canvas></div></div>
+    <div class="chart-card"><h4>${icon('users')} Usuários por função</h4><div class="chart-box"><canvas id="chartUsersRole"></canvas></div></div>
+    <div class="chart-card"><h4>${icon('bar-chart-3')} Planos ativos</h4><div class="chart-box"><canvas id="chartUsersPlan"></canvas></div></div>
+    <div class="chart-card"><h4>${icon('trophy')} Top 10 servidores</h4><div class="chart-box"><canvas id="chartTopServers"></canvas></div></div>`;
   refreshIcons(wrap);
 
   const destroy = (id) => { if (APP.charts[id]) { APP.charts[id].destroy(); delete APP.charts[id]; } };
-  const baseOpts = { responsive:true, plugins:{ legend:{ labels:{ color:'#9ca3af' } } }, scales:{ y:{ ticks:{ color:'#9ca3af' } }, x:{ ticks:{ color:'#9ca3af' } } } };
+  const T = frioChartTheme();
 
   try {
     if (c.keys_by_day?.length) {
       destroy('chartKeysByDay');
       APP.charts.chartKeysByDay = new Chart($('chartKeysByDay'), {
         type: 'line',
-        data: { labels: c.keys_by_day.map(d => d.date), datasets:[{ label:'Keys', data:c.keys_by_day.map(d => d.count), borderColor:'#5865F2', backgroundColor:'rgba(88,101,242,.15)', fill:true, tension:.35, pointRadius:3 }] },
-        options: { ...baseOpts, plugins:{ legend:{ display:false } } },
+        data: { labels: c.keys_by_day.map(d => d.date), datasets:[{ label:'Keys', data:c.keys_by_day.map(d => d.count), borderColor:T.ice, backgroundColor:T.areaFill($('chartKeysByDay')), fill:true, tension:.38, pointRadius:0, pointHoverRadius:5, pointHoverBackgroundColor:T.ice, borderWidth:2 }] },
+        options: T.cartesian(),
       });
     }
     if (c.keys_by_tier) {
       destroy('chartKeysTier');
       APP.charts.chartKeysTier = new Chart($('chartKeysTier'), {
         type:'doughnut',
-        data:{ labels:['Basic','Premium','Ultra','Unlimited'], datasets:[{ data:[c.keys_by_tier.basic, c.keys_by_tier.premium, c.keys_by_tier.ultra, c.keys_by_tier.unlimited], backgroundColor:['#CD7F32','#C0C0C0','#FFD700','#8B5CF6'] }] },
-        options:{ responsive:true, plugins:{ legend:{ position:'bottom', labels:{ color:'#9ca3af' } } } },
+        data:{ labels:['Basic','Premium','Ultra','Unlimited'], datasets:[{ data:[c.keys_by_tier.basic, c.keys_by_tier.premium, c.keys_by_tier.ultra, c.keys_by_tier.unlimited], backgroundColor:T.tiers, borderColor:T.panel, borderWidth:3, hoverOffset:4 }] },
+        options:T.doughnut(),
       });
     }
     if (c.users_by_role) {
       destroy('chartUsersRole');
       APP.charts.chartUsersRole = new Chart($('chartUsersRole'), {
         type:'doughnut',
-        data:{ labels:['Dev','Admin','Funcionário','Cliente','Pendente'], datasets:[{ data:[c.users_by_role.dev, c.users_by_role.admin, c.users_by_role.funcionario, c.users_by_role.cliente, c.users_by_role.pending], backgroundColor:['#FFD700','#ED4245','#9B59B6','#57F287','#808080'] }] },
-        options:{ responsive:true, plugins:{ legend:{ position:'bottom', labels:{ color:'#9ca3af' } } } },
+        data:{ labels:['Dev','Admin','Funcionário','Cliente','Pendente'], datasets:[{ data:[c.users_by_role.dev, c.users_by_role.admin, c.users_by_role.funcionario, c.users_by_role.cliente, c.users_by_role.pending], backgroundColor:T.roles, borderColor:T.panel, borderWidth:3, hoverOffset:4 }] },
+        options:T.doughnut(),
       });
     }
     if (c.users_by_plan) {
       destroy('chartUsersPlan');
       APP.charts.chartUsersPlan = new Chart($('chartUsersPlan'), {
         type:'bar',
-        data:{ labels:['Basic','Premium','Ultra','Unlimited','Nenhum'], datasets:[{ data:[c.users_by_plan.basic, c.users_by_plan.premium, c.users_by_plan.ultra, c.users_by_plan.unlimited, c.users_by_plan.none], backgroundColor:['#CD7F32','#C0C0C0','#FFD700','#8B5CF6','#6b7280'] }] },
-        options:{ ...baseOpts, plugins:{ legend:{ display:false } } },
+        data:{ labels:['Basic','Premium','Ultra','Unlimited','Nenhum'], datasets:[{ data:[c.users_by_plan.basic, c.users_by_plan.premium, c.users_by_plan.ultra, c.users_by_plan.unlimited, c.users_by_plan.none], backgroundColor:[...T.tiers, T.muted], borderRadius:6, borderSkipped:false, maxBarThickness:34 }] },
+        options:T.cartesian(),
       });
     }
     if (c.top_servers?.length) {
       destroy('chartTopServers');
       APP.charts.chartTopServers = new Chart($('chartTopServers'), {
         type:'bar',
-        data:{ labels:c.top_servers.map(s => s.name), datasets:[{ label:'Membros', data:c.top_servers.map(s => s.member_count), backgroundColor:'rgba(88,101,242,.7)' }] },
-        options:{ indexAxis:'y', responsive:true, plugins:{ legend:{ display:false } }, scales:{ x:{ beginAtZero:true, ticks:{ color:'#9ca3af' } }, y:{ ticks:{ color:'#9ca3af' } } } },
+        data:{ labels:c.top_servers.map(s => s.name), datasets:[{ label:'Membros', data:c.top_servers.map(s => s.member_count), backgroundColor:T.ice, borderRadius:5, borderSkipped:false, barThickness:14 }] },
+        options:T.cartesian({ indexAxis:'y' }),
       });
     }
   } catch (e) { console.error('[charts]', e); }
@@ -1396,10 +1435,11 @@ async function loadFinancial() {
   if (APP.charts.chartFinancial) { APP.charts.chartFinancial.destroy(); delete APP.charts.chartFinancial; }
   const canvas = $('chartFinancial');
   if (canvas && r.daily?.length) {
+    const T = frioChartTheme();
     APP.charts.chartFinancial = new Chart(canvas, {
       type:'line',
-      data:{ labels:r.daily.map(d => d.date), datasets:[{ label:'R$', data:r.daily.map(d => d.value), borderColor:'#22c55e', backgroundColor:'rgba(34,197,94,.15)', fill:true, tension:.35, pointRadius:3 }] },
-      options:{ responsive:true, plugins:{ legend:{ display:false } }, scales:{ y:{ ticks:{ color:'#9ca3af' } }, x:{ ticks:{ color:'#9ca3af' } } } },
+      data:{ labels:r.daily.map(d => d.date), datasets:[{ label:'R$', data:r.daily.map(d => d.value), borderColor:'#3ddc97', backgroundColor:(() => { const g = canvas.getContext('2d').createLinearGradient(0,0,0,300); g.addColorStop(0,'rgba(61,220,151,.26)'); g.addColorStop(1,'rgba(61,220,151,0)'); return g; })(), fill:true, tension:.38, pointRadius:0, pointHoverRadius:5, borderWidth:2 }] },
+      options:T.cartesian(),
     });
   }
 
