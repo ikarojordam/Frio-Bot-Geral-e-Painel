@@ -356,3 +356,12 @@ Esta versão reorganiza a página inicial com atalhos de recursos, apresentaçã
 **Performance**: gzip (`npm install` instala `compression`), cache correto de estáticos (imagens 30d, CSS/JS por ETag), logo/fundo/ícones reduzidos (de ~1,7 MB para poucas dezenas de KB), cache de 15s na autenticação e 20-30s nas estatísticas, inserts em lote, scripts de terceiros não bloqueiam a tela no painel, polling de notificações pausa com a aba oculta, desligamento limpo no Render.
 
 **Deploy**: rode `npm install` (novo pacote `compression`). Sessões antigas pedirão novo login uma única vez.
+
+## Deploy na Vercel
+
+1. **Root Directory:** `panel`. Em *Build and Deployment* deixe **Build Command** e **Install Command** SEM override (a Vercel roda `npm install` sozinha).
+2. **Variáveis de ambiente** (Production + Preview): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `PANEL_API_TOKEN`, `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `PANEL_URL` (ex.: `https://friopainel.vercel.app`, sem `/` no final) e `CRON_SECRET` (texto longo e aleatório).
+3. No Supabase, em *Authentication → URL Configuration*, adicione o domínio da Vercel nas Redirect URLs.
+4. Se faltar variável, o site mostra uma página "Configuração incompleta" listando o que falta.
+5. Na Vercel a limpeza periódica roda pelo Cron (`vercel.json`, 1x/dia no plano Hobby) e o servidor é exportado com `module.exports = app` (sem `listen`).
+6. Limites do modo serverless: rate limit e cache ficam em memória por instância; `/nuke` e `/take-members` podem estourar os 60s em servidores grandes.

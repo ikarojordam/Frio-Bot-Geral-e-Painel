@@ -46,24 +46,40 @@ const DISCORD_CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET;
 
 // ═══ VALIDAÇÕES ═══
 function fatal(msg) { console.error(`[BOOT] ${msg}`); process.exit(1); }
-if (!SUPABASE_URL) fatal('SUPABASE_URL ausente');
-if (!SUPABASE_ANON) fatal('SUPABASE_ANON_KEY ausente');
-if (!SUPABASE_SERVICE) fatal('SUPABASE_SERVICE_ROLE_KEY ausente');
+const MISSING_ENV = [];
+if (!SUPABASE_URL) MISSING_ENV.push('SUPABASE_URL');
+if (!SUPABASE_ANON) MISSING_ENV.push('SUPABASE_ANON_KEY');
+if (!SUPABASE_SERVICE) MISSING_ENV.push('SUPABASE_SERVICE_ROLE_KEY');
+if (MISSING_ENV.length) {
+  console.error(`[BOOT] Variáveis ausentes: ${MISSING_ENV.join(', ')}`);
+  // Fora da Vercel o processo encerra. Na Vercel mostramos uma página explicando o que falta
+  // (em vez de um 500 genérico FUNCTION_INVOCATION_FAILED).
+  if (!ON_VERCEL) process.exit(1);
+}
+
+// Aviso amigável quando faltam variáveis de ambiente (Vercel)
+if (MISSING_ENV.length) {
+  app.use((req, res) => {
+    const list = MISSING_ENV.map(v => `<li><code>${v}</code></li>`).join('');
+    res.status(500).type('html').send(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Configuração incompleta</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#05080d;color:#b4c3d6;font-family:system-ui,sans-serif;padding:24px"><main style="max-width:520px"><h1 style="color:#eef5fd;font-size:26px;margin:0 0 10px">Configuração incompleta</h1><p>Faltam variáveis de ambiente neste deploy:</p><ul style="line-height:1.9">${list}</ul><p>Adicione em <b>Vercel → Settings → Environment Variables</b> e faça um novo <b>Redeploy</b>.</p></main></body></html>`);
+  });
+}
 if (!PANEL_API_TOKEN || PANEL_API_TOKEN.length < 24) console.warn('[SECURITY] PANEL_API_TOKEN curto/ausente');
 if (!DISCORD_TOKEN) console.warn('DISCORD_TOKEN ausente — ações Discord desabilitadas');
 
 // ═══ SUPABASE ═══
-const supaPublic = createClient(SUPABASE_URL, SUPABASE_ANON, {
+const supaPublic = createClient(SUPABASE_URL || 'https://missing.invalid', SUPABASE_ANON || 'missing', {
   auth: { persistSession: false, autoRefreshToken: false },
   global: { headers: { 'X-Client-Info': 'frio-panel/6.2.0' } },
 });
-const supaAdmin = createClient(SUPABASE_URL, SUPABASE_SERVICE, {
+const supaAdmin = createClient(SUPABASE_URL || 'https://missing.invalid', SUPABASE_SERVICE || 'missing', {
   auth: { persistSession: false, autoRefreshToken: false },
   global: { headers: { 'X-Client-Info': 'frio-panel/6.2.0-admin' } },
 });
 
 // ═══ AUTO-MIGRATION CHECK ═══
 (async function autoMigrate() {
+  if (MISSING_ENV.length) return;
   try {
     const { error } = await supaAdmin.from('panel_admins').select('email_confirmed').limit(1);
     if (!error) console.log('[MIGRATION] Colunas presentes.');
