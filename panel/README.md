@@ -1,7 +1,7 @@
 # Frio Painel
 
 Painel web profissional para gerenciamento do **Frio Bot** (Discord).
-Interface SaaS, autenticação por e-mail/senha, aprovação manual, multi-servidor e integração direta com o bot.
+Interface SaaS, autenticação por e-mail/senha, contas criadas automaticamente como membro (a staff promove a cliente), multi-servidor e integração direta com o bot.
 
 ---
 
@@ -285,7 +285,7 @@ Resposta `{ "ok": true, ... }` = funcionando.
 
 ## Segurança
 
-- **Autenticação exclusivamente por e-mail/senha** (via Supabase Auth). Sem login por Discord.
+- **Autenticação por e-mail/senha** (Supabase Auth) **ou por Discord** (OAuth2, escopos `identify guilds.join`, integrado à tabela `verifications` do bot).
 - **Aprovação manual** obrigatória — contas nascem com `role = 'pending'` e `ativo = false`.
 - **Sessões**: cookie httpOnly, secure em produção, expiração de 7 dias (30 se "lembrar").
 - **CSRF**: header `x-csrf-token` obrigatório em POST/PATCH/PUT/DELETE.
@@ -365,3 +365,13 @@ Esta versão reorganiza a página inicial com atalhos de recursos, apresentaçã
 4. Se faltar variável, o site mostra uma página "Configuração incompleta" listando o que falta.
 5. Na Vercel a limpeza periódica roda pelo Cron (`vercel.json`, 1x/dia no plano Hobby) e o servidor é exportado com `module.exports = app` (sem `listen`).
 6. Limites do modo serverless: rate limit e cache ficam em memória por instância; `/nuke` e `/take-members` podem estourar os 60s em servidores grandes.
+
+## Login com Discord
+
+- No **Discord Developer Portal → OAuth2 → Redirects** adicione exatamente: `https://SEU-DOMINIO/auth/discord/callback` (o mesmo domínio de `PANEL_URL`). Pode ser o mesmo app (`DISCORD_CLIENT_ID`/`DISCORD_CLIENT_SECRET`) usado pela verificação do bot.
+- Quem já tem conta com o ID do Discord cadastrado entra direto, sem senha. Continuam valendo: e-mail confirmado e conta ativa e não banida.
+- Quem não tem conta confirma o Discord e depois informa e-mail e senha. O cadastro exige Discord confirmado, e-mail e senha. A conta nasce ativa com o cargo `membro` (sem aprovação); vira `cliente` sozinha ao receber (ou resgatar) uma key; a staff também pode mudar manualmente. Membro não controla servidores nem keys.
+- **Servidores automáticos:** o login pede também o escopo `guilds`. Em todo servidor onde o bot está (`bot_guilds.in_guild = true`) e a pessoa é dona ou tem a permissão Administrador, o painel grava a ligação em `user_guilds`; quem perde o cargo perde o acesso. O botão *Atualizar* em Meus Servidores refaz a checagem (quem logou antes desta versão precisa reconectar o Discord uma vez).
+- O ID do Discord deixou de ser obrigatório no cadastro por e-mail. Se o banco reclamar de `NOT NULL`, rode: `ALTER TABLE panel_admins ALTER COLUMN discord_id DROP NOT NULL;`
+- A autorização grava `access_token`/`refresh_token` em `verifications` (mesmo formato do bot), então o bot pode adicionar essa pessoa a servidores (`guilds.join`).
+- Opcional: `OAUTH_STATE_SECRET` (se ausente usa `VERIFY_SECRET` ou a service key) assina o `state` do OAuth.

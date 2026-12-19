@@ -82,13 +82,17 @@ const supaAdmin = createClient(SUPABASE_URL || 'https://missing.invalid', SUPABA
   if (MISSING_ENV.length) return;
   try {
     const { error } = await supaAdmin.from('panel_admins').select('email_confirmed').limit(1);
-    if (!error) console.log('[MIGRATION] Colunas presentes.');
+    if (!error) {
+      console.log('[MIGRATION] Colunas presentes.');
+      // sem aprovação manual: contas pendentes antigas viram membro
+      await supaAdmin.from('panel_admins').update({ role: 'membro', ativo: true }).eq('role', 'pending').eq('banned', false);
+    }
     else console.warn('[MIGRATION] Coluna ausente. Rode: ALTER TABLE panel_admins ADD COLUMN IF NOT EXISTS email_confirmed BOOLEAN DEFAULT false, confirm_token TEXT, confirm_expires TIMESTAMPTZ, reset_token TEXT, reset_expires TIMESTAMPTZ;');
   } catch (e) { console.error('[MIGRATION]', e.message); }
 })();
 
 // ═══ CONSTANTES ═══
-const ROLES = ['dev', 'admin', 'funcionario', 'cliente', 'pending'];
+const ROLES = ['dev', 'admin', 'funcionario', 'cliente', 'membro', 'pending'];
 const PLANS = ['none', 'basic', 'premium', 'ultra', 'unlimited'];
 const TIERS = ['basic', 'premium', 'ultra', 'unlimited'];
 const COOKIE_NAME = 'sb_token';
@@ -769,6 +773,241 @@ app.post('/api/auth/login', rateLimit(10, 15 * 60 * 1000), async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════════════
+// LOGIN COM DISCORD (OAuth2) — integrado à verificação do bot
+// Mesmos escopos da verificação do Frio Bot (identify + guilds.join) e mesma tabela
+// `verifications`: quem entra pelo painel também fica verificado no bot.
+// Sem estado em memória (funciona em serverless): `state` assinado + cookie com o nonce.
+// ═══════════════════════════════════════════════════════════
+const DISCORD_OAUTH_SCOPE = 'identify guilds guilds.join';
+
+// ─── Acesso automático aos servidores: dono ou ADMINISTRATOR no Discord, com o bot presente ───
+async function dcFetchGuilds(accessToken) {
+  const r = await fetch('https://discord.com/api/users/@me/guilds', { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!r.ok) return { ok: false, status: r.status };
+  const list = await r.json();
+  return Array.isArray(list) ? { ok: true, list } : { ok: false, status: 0 };
+}
+async function syncUserGuilds(discordId, accessToken) {
+  try {
+    if (!isValidDiscordId(discordId) || !accessToken) return { ok: false, reason: 'sem_token' };
+    const g = await dcFetchGuilds(accessToken);
+    if (!g.ok) return { ok: false, reason: g.status === 401 || g.status === 403 ? 'reconectar' : 'rede' };
+    const ADMIN = 0x8n;
+    const adminIds = new Set();
+    for (const x of g.list) {
+      let perms = 0n; try { perms = BigInt(x.permissions || 0); } catch {}
+      if (x.owner === true || (perms & ADMIN) === ADMIN) adminIds.add(String(x.id));
+    }
+    const allIds = g.list.map((x) => String(x.id));
+    const { data: botG } = allIds.length
+      ? await supaAdmin.from('bot_guilds').select('guild_id').eq('in_guild', true).in('guild_id', allIds)
+      : { data: [] };
+    const allowed = new Set((botG || []).map((b) => String(b.guild_id)).filter((id) => adminIds.has(id)));
+
+    const { data: cur } = await supaAdmin.from('user_guilds').select('guild_id').eq('discord_id', discordId);
+    const have = new Set((cur || []).map((c) => String(c.guild_id)));
+    const toAdd = [...allowed].filter((id) => !have.has(id));
+    if (toAdd.length) {
+      const { error } = await supaAdmin.from('user_guilds').insert(toAdd.map((guild_id) => ({ discord_id: discordId, guild_id })));
+      if (error) console.error('[GUILD-SYNC] insert:', error.message);
+    }
+    // quem perdeu o cargo de admin (ou saiu) perde o acesso
+    const toRemove = [...have].filter((id) => !allowed.has(id));
+    if (toRemove.length) await supaAdmin.from('user_guilds').delete().eq('discord_id', discordId).in('guild_id', toRemove);
+    return { ok: true, added: toAdd.length, removed: toRemove.length, total: allowed.size };
+  } catch (e) { console.error('[GUILD-SYNC]', e.message); return { ok: false, reason: 'erro' }; }
+}
+// Usa o token salvo em `verifications` (renova se vencido)
+async function syncUserGuildsStored(discordId) {
+  const { data: v } = await supaAdmin.from('verifications').select('access_token, refresh_token, expires_at').eq('user_id', discordId).maybeSingle();
+  if (!v?.access_token) return { ok: false, reason: 'reconectar' };
+  let at = v.access_token;
+  if (v.expires_at && new Date(v.expires_at).getTime() < Date.now() + 60000 && v.refresh_token && DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET) {
+    try {
+      const tr = await fetch('https://discord.com/api/oauth2/token', {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ client_id: DISCORD_CLIENT_ID, client_secret: DISCORD_CLIENT_SECRET, grant_type: 'refresh_token', refresh_token: v.refresh_token }),
+      });
+      const t = await tr.json();
+      if (t?.access_token) {
+        at = t.access_token;
+        await supaAdmin.from('verifications').update({
+          access_token: t.access_token, refresh_token: t.refresh_token || v.refresh_token,
+          expires_at: new Date(Date.now() + (Number(t.expires_in) || 604800) * 1000).toISOString(),
+        }).eq('user_id', discordId);
+      } else return { ok: false, reason: 'reconectar' };
+    } catch { return { ok: false, reason: 'rede' }; }
+  }
+  return syncUserGuilds(discordId, at);
+}
+
+const DC_STATE_COOKIE = 'frio_dc_n';
+const DC_REG_COOKIE = 'frio_dc_reg';
+const DC_SECRET = crypto.createHash('sha256')
+  .update('frio-discord-oauth:' + (process.env.OAUTH_STATE_SECRET || process.env.VERIFY_SECRET || SUPABASE_SERVICE || 'dev'))
+  .digest();
+function dcSign(obj) {
+  const body = Buffer.from(JSON.stringify(obj)).toString('base64url');
+  return body + '.' + crypto.createHmac('sha256', DC_SECRET).update(body).digest('base64url');
+}
+function dcRead(token, maxAgeMs) {
+  if (typeof token !== 'string' || token.length > 2048) return null;
+  const [body, sig] = token.split('.');
+  if (!body || !sig) return null;
+  const expected = crypto.createHmac('sha256', DC_SECRET).update(body).digest('base64url');
+  const a = Buffer.from(sig), b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const o = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    if (!o || !o.t || Date.now() - o.t > maxAgeMs) return null;
+    return o;
+  } catch { return null; }
+}
+const dcRedirectUri = () => `${baseUrl()}/auth/discord/callback`;
+function dcAuthorizeUrl(state) {
+  return 'https://discord.com/oauth2/authorize?' + new URLSearchParams({
+    client_id: DISCORD_CLIENT_ID, redirect_uri: dcRedirectUri(), response_type: 'code',
+    scope: DISCORD_OAUTH_SCOPE, state,
+  });
+}
+function dcStartCookie(res, nonce) {
+  res.cookie(DC_STATE_COOKIE, nonce, { httpOnly: true, secure: IS_PROD, sameSite: 'lax', maxAge: 10 * 60 * 1000, path: '/auth/discord' });
+}
+
+// Início: botão "Entrar com Discord"
+app.get('/auth/discord', rateLimit(20, 10 * 60 * 1000), (req, res) => {
+  if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) return res.redirect('/login?discord=indisponivel');
+  const nonce = crypto.randomBytes(16).toString('hex');
+  const state = dcSign({ n: nonce, t: Date.now(), m: 'login', r: req.query.remember === '1' ? 1 : 0 });
+  dcStartCookie(res, nonce);
+  res.redirect(dcAuthorizeUrl(state));
+});
+
+// Início: vincular Discord a uma conta que já está logada (Conta & Sessões)
+app.post('/api/me/discord/link-start', requireAuth, csrfProtect, rateLimit(10, 10 * 60 * 1000), (req, res) => {
+  if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) return res.status(500).json({ ok: false, error: 'Login com Discord não configurado.' });
+  const nonce = crypto.randomBytes(16).toString('hex');
+  const state = dcSign({ n: nonce, t: Date.now(), m: 'link', u: req.user.id });
+  dcStartCookie(res, nonce);
+  res.json({ ok: true, url: dcAuthorizeUrl(state) });
+});
+
+// Retorno do Discord
+app.get('/auth/discord/callback', rateLimit(30, 15 * 60 * 1000), async (req, res) => {
+  const fail = (code, to = '/login') => res.redirect(`${to}?discord=${code}`);
+  try {
+    const { code, state, error } = req.query;
+    const nonce = req.cookies?.[DC_STATE_COOKIE];
+    res.clearCookie(DC_STATE_COOKIE, { path: '/auth/discord' });
+    if (error) return fail('negado');
+    const st = dcRead(String(state || ''), 10 * 60 * 1000);
+    if (!st || !nonce || st.n !== nonce) return fail('estado');
+    if (typeof code !== 'string' || !code || code.length > 256) return fail('codigo');
+    if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) return fail('indisponivel');
+
+    // 1) code -> tokens
+    let tok;
+    try {
+      const tr = await fetch('https://discord.com/api/oauth2/token', {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          client_id: DISCORD_CLIENT_ID, client_secret: DISCORD_CLIENT_SECRET,
+          grant_type: 'authorization_code', code, redirect_uri: dcRedirectUri(),
+        }),
+      });
+      tok = await tr.json();
+    } catch { return fail('rede'); }
+    if (!tok?.access_token) return fail('troca');
+
+    // 2) quem é a pessoa
+    let du;
+    try {
+      const ur = await fetch('https://discord.com/api/users/@me', { headers: { Authorization: `Bearer ${tok.access_token}` } });
+      du = await ur.json();
+    } catch { return fail('rede'); }
+    if (!du?.id || !isValidDiscordId(du.id)) return fail('perfil');
+
+    // 3) registra na verificação do bot (mesma tabela e formato do bot)
+    const { error: vErr } = await supaAdmin.from('verifications').upsert({
+      user_id: du.id,
+      access_token: tok.access_token,
+      refresh_token: tok.refresh_token,
+      expires_at: new Date(Date.now() + (Number(tok.expires_in) || 604800) * 1000).toISOString(),
+    }, { onConflict: 'user_id' });
+    if (vErr) console.error('[DISCORD-LOGIN] verifications:', vErr.message);
+
+    // ── Vincular a conta já logada ──
+    if (st.m === 'link') {
+      if (!st.u) return fail('estado', '/app');
+      const { data: other } = await supaAdmin.from('panel_admins').select('user_id').eq('discord_id', du.id).maybeSingle();
+      if (other && other.user_id !== st.u) return res.redirect('/app?discord=em_uso#account');
+      const { error: upErr } = await supaAdmin.from('panel_admins').update({ discord_id: du.id }).eq('user_id', st.u);
+      if (upErr) { console.error('[DISCORD-LINK]', upErr.message); return res.redirect('/app?discord=erro#account'); }
+      await syncUserGuilds(du.id, tok.access_token);
+      req.user = { id: st.u };
+      await audit(req, 'discord_linked', { metadata: { discord_id: du.id } });
+      return res.redirect('/app?discord=vinculado#account');
+    }
+
+    // ── Login ──
+    const { data: admin } = await supaAdmin.from('panel_admins').select('*').eq('discord_id', du.id).maybeSingle();
+
+    // Ainda não tem conta: o Discord já está confirmado, o site pede e-mail, senha etc.
+    if (!admin) {
+      res.cookie(DC_REG_COOKIE, dcSign({
+        t: Date.now(), id: du.id, u: String(du.global_name || du.username || '').slice(0, 60), a: du.avatar || null,
+      }), { httpOnly: true, secure: IS_PROD, sameSite: 'lax', maxAge: 20 * 60 * 1000, path: '/' });
+      return res.redirect('/register?discord=1');
+    }
+
+    req.user = { id: admin.user_id, email: admin.email };
+    const reject = async (reason, code) => {
+      await audit(req, 'login_failed', { success: false, error_reason: reason, metadata: { method: 'discord', discord_id: du.id } });
+      return fail(code);
+    };
+    if (admin.banned) return reject('banned', 'banida');
+    await syncUserGuilds(du.id, tok.access_token);
+    if (!admin.ativo) return admin.role === 'pending' ? reject('pending_approval', 'pendente') : reject('inactive', 'desativada');
+
+    // Não pula a confirmação de e-mail (o link mágico confirmaria o e-mail sozinho).
+    const { data: au } = await supaAdmin.auth.admin.getUserById(admin.user_id);
+    if (!au?.user?.email) return fail('sessao');
+    if (!au.user.email_confirmed_at) return reject('email_not_confirmed', 'email');
+
+    // Sessão do Supabase sem senha: link mágico gerado no servidor e consumido na hora.
+    const { data: link, error: lErr } = await supaAdmin.auth.admin.generateLink({ type: 'magiclink', email: au.user.email });
+    const tokenHash = link?.properties?.hashed_token;
+    if (lErr || !tokenHash) { console.error('[DISCORD-LOGIN] generateLink:', lErr?.message); return fail('sessao'); }
+    const { data: vs, error: vsErr } = await newAuthClient().auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
+    if (vsErr || !vs?.session) { console.error('[DISCORD-LOGIN] verifyOtp:', vsErr?.message); return fail('sessao'); }
+
+    const keep = st.r === 1;
+    const sessionId = await createSession(admin.user_id, vs.session.access_token, req, ttlFor(keep));
+    if (!sessionId) { await revokeSupabaseToken(vs.session.access_token); return fail('sessao'); }
+
+    setAuthCookies(res, vs.session, keep);
+    setCsrfCookie(res, keep);
+    req.user = vs.user; req.admin = admin; req.sessionId = sessionId;
+    await audit(req, 'login', { metadata: { role: admin.role, plan: admin.plan || 'basic', method: 'discord' } });
+    return res.redirect('/app');
+  } catch (e) { console.error('[DISCORD-CALLBACK]', e); return fail('erro'); }
+});
+
+// Dados do Discord já confirmado, para a tela de cadastro
+app.get('/api/auth/discord/pending', (req, res) => {
+  const p = dcRead(req.cookies?.[DC_REG_COOKIE], 20 * 60 * 1000);
+  if (!p) return res.json({ ok: true, pending: null });
+  res.json({ ok: true, pending: {
+    username: p.u || '',
+    avatar_url: p.a ? `https://cdn.discordapp.com/avatars/${p.id}/${p.a}.png?size=64` : null,
+  } });
+});
+app.post('/api/auth/discord/cancel', rateLimit(20, 10 * 60 * 1000), (req, res) => {
+  res.clearCookie(DC_REG_COOKIE, { path: '/' });
+  res.json({ ok: true });
+});
+
+// ═══════════════════════════════════════════════════════════
 // LOGOUT
 // ═══════════════════════════════════════════════════════════
 app.post('/api/auth/logout', requireAuth, csrfProtect, async (req, res) => {
@@ -785,7 +1024,32 @@ app.post('/api/auth/logout', requireAuth, csrfProtect, async (req, res) => {
 // ═══════════════════════════════════════════════════════════
 // ME
 // ═══════════════════════════════════════════════════════════
-app.get('/api/auth/me', requireAuth, (req, res) => {
+// Cargo Cliente automático: quem recebe (ou resgata) uma key deixa de ser Membro.
+async function promoteToCliente(userId, discordId) {
+  try {
+    const { data, error } = await supaAdmin.from('panel_admins').update({ role: 'cliente' })
+      .eq('user_id', userId).eq('role', 'membro').select('user_id');
+    if (error || !data?.length) return false;
+    await notify(userId, 'system', 'Você agora é Cliente', 'Recebeu uma key: o cargo de Cliente foi liberado e seus servidores já podem ser controlados.', {});
+    if (isValidDiscordId(discordId)) syncUserGuildsStored(discordId).catch(() => {});
+    return true;
+  } catch (e) { console.error('[PROMOTE]', e.message); return false; }
+}
+async function promoteIfHasKey(admin, userId) {
+  if (!admin || admin.role !== 'membro') return false;
+  try {
+    const k = await supaAdmin.from('premium_keys').select('*', { count: 'exact', head: true }).eq('sent_to', userId);
+    let has = (k.count || 0) > 0;
+    if (!has && isValidDiscordId(admin.discord_id)) {
+      const r = await supaAdmin.from('premium_redemptions').select('*', { count: 'exact', head: true }).eq('user_id', admin.discord_id);
+      has = !r.error && (r.count || 0) > 0;
+    }
+    return has ? await promoteToCliente(userId, admin.discord_id) : false;
+  } catch { return false; }
+}
+
+app.get('/api/auth/me', requireAuth, async (req, res) => {
+  if (await promoteIfHasKey(req.admin, req.user.id)) req.admin = { ...req.admin, role: 'cliente' };
   const a = req.admin;
   // garante o cookie CSRF (se tiver sido apagado/expirado o usuário não ficava mais "preso" sem conseguir salvar nada)
   if (!req.cookies?.[CSRF_COOKIE]) setCsrfCookie(res, req.cookies?.[REMEMBER_COOKIE] === '1');
@@ -812,12 +1076,15 @@ app.post('/api/auth/register', rateLimit(5, 60 * 60 * 1000), async (req, res) =>
     if (!isValidEmail(email)) return res.status(400).json({ ok: false, error: 'E-mail inválido' });
     if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ ok: false, error: 'Senha deve ter 8+ caracteres' });
     if (password.length > 128) return res.status(400).json({ ok: false, error: 'Senha muito longa' });
-    if (!discord_id) return res.status(400).json({ ok: false, error: 'ID do Discord é obrigatório.', code: 'DISCORD_ID_REQUIRED' });
 
-    const discordIdClean = cleanId(discord_id);
-    if (!isValidDiscordId(discordIdClean)) {
-      return res.status(400).json({ ok: false, error: 'ID do Discord inválido.', code: 'DISCORD_ID_INVALID' });
+    // ID do Discord agora é opcional. Se a pessoa veio do login com Discord, o ID vem do cookie
+    // assinado (já confirmado pelo OAuth) e o valor enviado no corpo é ignorado.
+    const dcReg = dcRead(req.cookies?.[DC_REG_COOKIE], 20 * 60 * 1000);
+    // Discord é obrigatório e só vale o confirmado pelo OAuth (nunca o ID digitado).
+    if (!dcReg || !isValidDiscordId(dcReg.id)) {
+      return res.status(400).json({ ok: false, error: 'Entre com o Discord para criar sua conta.', code: 'DISCORD_REQUIRED' });
     }
+    const discordIdClean = dcReg.id;
 
     const emailNorm = String(email).toLowerCase().trim();
 
@@ -827,8 +1094,10 @@ app.post('/api/auth/register', rateLimit(5, 60 * 60 * 1000), async (req, res) =>
       return res.status(400).json({ ok: false, error: 'Já existe um cadastro com este e-mail.', code: 'PENDING_EXISTS' });
     }
 
-    const { data: existingDiscord } = await supaAdmin.from('panel_admins').select('user_id').eq('discord_id', discordIdClean).maybeSingle();
-    if (existingDiscord) return res.status(409).json({ ok: false, error: 'Este ID do Discord já está cadastrado.', code: 'DISCORD_ID_TAKEN' });
+    if (discordIdClean) {
+      const { data: existingDiscord } = await supaAdmin.from('panel_admins').select('user_id').eq('discord_id', discordIdClean).maybeSingle();
+      if (existingDiscord) return res.status(409).json({ ok: false, error: 'Este ID do Discord já está cadastrado.', code: 'DISCORD_ID_TAKEN' });
+    }
 
     const url = baseUrl();
     const { data: signupData, error: signupErr } = await newAuthClient().auth.signUp({
@@ -836,7 +1105,7 @@ app.post('/api/auth/register', rateLimit(5, 60 * 60 * 1000), async (req, res) =>
       password,
       options: {
         emailRedirectTo: `${url}/confirm.html`,
-        data: { discord_id: discordIdClean },
+        data: discordIdClean ? { discord_id: discordIdClean } : {},
       },
     });
     if (signupErr) return res.status(400).json({ ok: false, error: signupErr.message });
@@ -849,25 +1118,29 @@ app.post('/api/auth/register', rateLimit(5, 60 * 60 * 1000), async (req, res) =>
     const { error: dbErr } = await supaAdmin.from('panel_admins').insert({
       user_id: signupData.user.id,
       email: emailNorm,
-      nome: safeStr(username, 60) || emailNorm.split('@')[0],
-      role: 'pending', plan: 'basic', ativo: false, is_owner: false,
+      nome: safeStr(username, 60) || safeStr(dcReg?.u, 60) || emailNorm.split('@')[0],
+      role: 'membro', plan: 'basic', ativo: true, is_owner: false,
       discord_id: discordIdClean,
       email_confirmed: false,
     });
     if (dbErr) {
       await supaAdmin.auth.admin.deleteUser(signupData.user.id).catch(() => {});
+      if (/null value|not-null/i.test(dbErr.message || '') && !discordIdClean) {
+        return res.status(500).json({ ok: false, error: 'O banco ainda exige ID do Discord. Rode: ALTER TABLE panel_admins ALTER COLUMN discord_id DROP NOT NULL;' });
+      }
       return res.status(500).json({ ok: false, error: dbErr.message });
     }
+    if (dcReg) { res.clearCookie(DC_REG_COOKIE, { path: '/' }); await syncUserGuildsStored(discordIdClean); }
 
     req.user = { id: signupData.user.id, email: emailNorm };
-    await audit(req, 'register_pending', {
-      target_id: signupData.user.id, target_role: 'pending',
-      metadata: { email: emailNorm, discord_id: discordIdClean },
+    await audit(req, 'register', {
+      target_id: signupData.user.id, target_role: 'membro',
+      metadata: { email: emailNorm, discord_id: discordIdClean, via_discord: !!dcReg },
     });
 
     const { data: devs } = await supaAdmin.from('panel_admins').select('user_id').eq('role', 'dev').eq('ativo', true);
-    await notifyMany((devs || []).map((d) => d.user_id), 'system', 'Novo cadastro pendente',
-      `${emailNorm} (Discord: ${discordIdClean}) solicitou acesso.`,
+    await notifyMany((devs || []).map((d) => d.user_id), 'system', 'Novo membro cadastrado',
+      `${emailNorm}${discordIdClean ? ` (Discord: ${discordIdClean}${dcReg ? ', verificado' : ''})` : ''} criou uma conta (cargo membro). Promova a cliente no painel quando quiser.`,
       { user_id: signupData.user.id, discord_id: discordIdClean });
 
     return res.json({ ok: true, message: 'Cadastro criado! Verifique seu email.' });
@@ -1229,9 +1502,9 @@ app.get('/api/dashboard/stats', requireAuth, async (req, res) => {
     const role = req.admin.role;
     const uid = req.user.id;
 
-    if (role === 'cliente' || role === 'funcionario') {
+    if (role === 'cliente' || role === 'funcionario' || role === 'membro') {
       const [servers, keys, notifs] = await Promise.all([
-        req.admin.discord_id
+        (req.admin.discord_id && role !== 'membro')
           ? supaAdmin.from('user_guilds').select('*', { count: 'exact', head: true }).eq('discord_id', req.admin.discord_id)
           : Promise.resolve({ count: 0 }),
         supaAdmin.from('premium_keys').select('*', { count: 'exact', head: true }).eq('sent_to', uid),
@@ -1308,7 +1581,7 @@ app.get('/api/dashboard/charts', requireStaff, async (req, res) => {
         const d = String(r.created_at || '').substring(0, 10);
         if (d) redDay[d] = (redDay[d] || 0) + 1;
       }
-      const byRole = { dev: 0, admin: 0, funcionario: 0, cliente: 0, pending: 0 };
+      const byRole = { dev: 0, admin: 0, funcionario: 0, cliente: 0, membro: 0, pending: 0 };
       const byPlan = { basic: 0, premium: 0, ultra: 0, unlimited: 0, none: 0 };
       for (const u of usersRes.data || []) {
         if (byRole[u.role] !== undefined) byRole[u.role]++;
@@ -1421,6 +1694,7 @@ app.get('/api/me/servers', requireAuth, async (req, res) => {
       return res.json({ ok: true, servers: data || [] });
     }
 
+    if (role === 'membro') return res.json({ ok: true, servers: [], locked: true });
     // ─── CLIENTE/FUNCIONARIO: SÓ os próprios servidores ───
     const discordId = String(req.admin.discord_id || '').trim();
     if (!discordId) {
@@ -1457,8 +1731,19 @@ app.get('/api/me/servers', requireAuth, async (req, res) => {
   }
 });
 
+app.post('/api/me/servers/sync', requireAuth, csrfProtect, rateLimit(6, 60000), async (req, res) => {
+  try {
+    const did = String(req.admin.discord_id || '');
+    if (!isValidDiscordId(did)) return res.status(400).json({ ok: false, code: 'SEM_DISCORD', error: 'Conecte sua conta do Discord primeiro.' });
+    const r = await syncUserGuildsStored(did);
+    if (!r.ok) return res.status(r.reason === 'reconectar' ? 409 : 502).json({ ok: false, code: r.reason === 'reconectar' ? 'RECONECTAR' : 'ERRO', error: r.reason === 'reconectar' ? 'Reconecte o Discord para liberar a leitura dos seus servidores.' : 'Não foi possível consultar o Discord agora.' });
+    res.json({ ok: true, ...r });
+  } catch (e) { console.error('[servers/sync]', e); return genericError(res); }
+});
+
 async function canAccessGuild(req, guildId) {
   if (['dev', 'admin'].includes(req.admin.role)) return true;
+  if (req.admin.role === 'membro') return false;
   const discordId = req.admin.discord_id;
   if (discordId) {
     const { data: ug } = await supaAdmin.from('user_guilds')
@@ -2211,7 +2496,7 @@ app.post('/api/keys/send', requireStaff, csrfProtect, async (req, res) => {
     const { data: key } = await supaAdmin.from('premium_keys').select('*').eq('id', key_id).maybeSingle();
     if (!key) return res.status(404).json({ ok: false, error: 'Key não encontrada' });
     if (!key.ativo) return res.status(400).json({ ok: false, error: 'Esta key já foi utilizada ou está desativada.' });
-    const { data: target } = await supaAdmin.from('panel_admins').select('user_id,email,nome,ativo').eq('user_id', user_id).maybeSingle();
+    const { data: target } = await supaAdmin.from('panel_admins').select('user_id,email,nome,ativo,discord_id').eq('user_id', user_id).maybeSingle();
     if (!target) return res.status(404).json({ ok: false, error: 'Usuário não encontrado' });
     if (!target.ativo) return res.status(400).json({ ok: false, error: 'Usuário inativo' });
 
@@ -2220,6 +2505,7 @@ app.post('/api/keys/send', requireStaff, csrfProtect, async (req, res) => {
     await notify(user_id, 'key_received', `${label} recebido!`, `Código: ${key.key_code}`,
       { key_id, key_code: key.key_code, tier: key.tier, is_pack: key.is_pack });
 
+    await promoteToCliente(user_id, target.discord_id);
     if (!key.is_pack) await audit(req, 'send_key', { target_id: user_id, metadata: { key_id, key_code: key.key_code } });
     res.json({ ok: true, sent_to: target.email, key_code: key.key_code });
   } catch (e) { return genericError(res); }
