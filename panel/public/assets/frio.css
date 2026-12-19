@@ -382,3 +382,18 @@ input,select,textarea{color-scheme:dark}
 .auth-aside h2 .grad{background:linear-gradient(100deg,#c9f3ff,#6fdcff 45%,#8fb0ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .auth-shell{align-items:center}
 @media(max-width:640px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stat-card{padding:14px;min-height:84px}}
+
+/* ── Login com Discord ── */
+.btn-discord{background:#5865F2 !important;color:#fff !important;border:1px solid rgba(255,255,255,.16) !important;box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 8px 22px rgba(88,101,242,.28)}
+.btn-discord:hover{background:#6975f5 !important;transform:translateY(-1px)}
+.btn-discord svg{stroke-width:2}
+.auth-hint-sm{margin:10px 2px 0;text-align:center;font-size:12px;color:var(--txt-4)}
+#dcConnect .auth-divider{margin:18px 0}
+.dc-banner{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:18px;border:1px solid var(--success-border);background:var(--success-bg);border-radius:12px}
+.dc-banner[hidden]{display:none}
+.dc-banner img{border-radius:50%;width:40px;height:40px;object-fit:cover;flex-shrink:0}
+.dc-banner-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.dc-banner-txt strong{color:var(--txt-1);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc-banner-txt span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--success-txt)}
+.dc-banner-txt svg{width:14px;height:14px}
+.dc-banner img[hidden]{display:none}

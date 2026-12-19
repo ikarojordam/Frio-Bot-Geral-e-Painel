@@ -31,15 +31,15 @@ const APP = {
 // ═══════════════════════════════════════════════════════════
 // CONSTANTES
 // ═══════════════════════════════════════════════════════════
-const ROLES_LABEL = { dev:'Dev', admin:'Admin', funcionario:'Funcionário', cliente:'Cliente', pending:'Pendente' };
+const ROLES_LABEL = { dev:'Dev', admin:'Admin', funcionario:'Funcionário', cliente:'Cliente', membro:'Membro', pending:'Pendente' };
 const PLANS_LABEL = { basic:'Basic', premium:'Premium', ultra:'Ultra', unlimited:'Unlimited', none:'Nenhum' };
 
 const CMDK_ITEMS = [
-  { label:'Dashboard',           icon:'layout-dashboard', page:'dashboard',           roles:['dev','admin','funcionario','cliente'] },
+  { label:'Dashboard',           icon:'layout-dashboard', page:'dashboard',           roles:['dev','admin','funcionario','cliente','membro'] },
   { label:'Meus Servidores',     icon:'server',           page:'servers',             roles:['dev','admin','funcionario','cliente'] },
   { label:'Minhas Keys',         icon:'key-round',        page:'my-keys',             roles:['dev','admin','funcionario','cliente'] },
-  { label:'Notificações',        icon:'bell',             page:'notifications',       roles:['dev','admin','funcionario','cliente'] },
-  { label:'Conta & Sessões',     icon:'user',             page:'account',             roles:['dev','admin','funcionario','cliente'] },
+  { label:'Notificações',        icon:'bell',             page:'notifications',       roles:['dev','admin','funcionario','cliente','membro'] },
+  { label:'Conta & Sessões',     icon:'user',             page:'account',             roles:['dev','admin','funcionario','cliente','membro'] },
   { label:'Keys (staff)',        icon:'key',              page:'keys',                roles:['dev','admin','funcionario'] },
   { label:'Packs (dev)',         icon:'package',          page:'packs',               roles:['dev'] },
   { label:'Tickets Global',      icon:'ticket',           page:'tickets-global',      roles:['dev','admin'] },
@@ -352,7 +352,7 @@ function closeNotifDrawer() {
 // COMMAND PALETTE
 // ═══════════════════════════════════════════════════════════
 let cmdkIdx = 0, cmdkFiltered = [];
-function getRole() { return APP.admin?.role || 'cliente'; }
+function getRole() { return APP.admin?.role || 'membro'; }
 
 function filterCmdk(query) {
   const role = getRole(), q = String(query || '').toLowerCase().trim();
@@ -440,12 +440,13 @@ function renderUserInfo() {
   setTxt('accRole', role);
   setTxt('accPlan', plan);
   setTxt('accDiscordId', APP.admin?.discord_id || '—');
+  { const b = $('btnLinkDiscord'); if (b) b.querySelector('span').textContent = APP.admin?.discord_id ? 'Reconectar Discord' : 'Conectar com Discord'; }
 
   const sideAv = $('sideAvatar');
   if (sideAv) sideAv.innerHTML = `<span>${escapeHtml(ini)}</span>`;
 
   document.body.dataset.plan = APP.admin?.plan || 'none';
-  document.body.dataset.role = APP.admin?.role || 'cliente';
+  document.body.dataset.role = APP.admin?.role || 'membro';
 }
 
 function applyRoleVisibility() {
@@ -849,7 +850,7 @@ async function loadDashCharts() {
       destroy('chartUsersRole');
       APP.charts.chartUsersRole = new Chart($('chartUsersRole'), {
         type:'doughnut',
-        data:{ labels:['Dev','Admin','Funcionário','Cliente','Pendente'], datasets:[{ data:[c.users_by_role.dev, c.users_by_role.admin, c.users_by_role.funcionario, c.users_by_role.cliente, c.users_by_role.pending], backgroundColor:T.roles, borderColor:T.panel, borderWidth:3, hoverOffset:4 }] },
+        data:{ labels:['Dev','Admin','Funcionário','Cliente','Membro'], datasets:[{ data:[c.users_by_role.dev, c.users_by_role.admin, c.users_by_role.funcionario, c.users_by_role.cliente, c.users_by_role.membro||0], backgroundColor:T.roles, borderColor:T.panel, borderWidth:3, hoverOffset:4 }] },
         options:T.doughnut(),
       });
     }
@@ -951,8 +952,8 @@ function renderQuickActions() {
     { label:'Auditoria',             icon:'scroll-text',   nav:'audit',             roles:['dev'] },
     { label:'Meus Servidores',       icon:'server',        nav:'servers',           roles:['dev','admin','funcionario','cliente'] },
     { label:'Minhas Keys',           icon:'key-round',     nav:'my-keys',           roles:['dev','admin','funcionario','cliente'] },
-    { label:'Conta & Sessões',       icon:'user',          nav:'account',           roles:['dev','admin','funcionario','cliente'] },
-    { label:'Notificações',          icon:'bell',          nav:'notifications',     roles:['dev','admin','funcionario','cliente'] },
+    { label:'Conta & Sessões',       icon:'user',          nav:'account',           roles:['dev','admin','funcionario','cliente','membro'] },
+    { label:'Notificações',          icon:'bell',          nav:'notifications',     roles:['dev','admin','funcionario','cliente','membro'] },
     { label:'Financeiro',            icon:'wallet',        nav:'financial',         roles:['dev','admin'] },
   ].filter(a => a.roles.includes(role));
 
@@ -976,9 +977,17 @@ function renderQuickActions() {
 // ═══════════════════════════════════════════════════════════
 // ➤ PÁGINA: MEUS SERVIDORES
 // ═══════════════════════════════════════════════════════════
-async function loadServers() {
+async function syncServersFromDiscord(silent) {
+  if (['dev','admin'].includes(APP.admin?.role) || !APP.admin?.discord_id) return;
+  const r = await api('/api/me/servers/sync', { method:'POST', body:{} });
+  if (r.ok) { if (!silent && (r.added || r.removed)) toast(`Servidores atualizados: +${r.added} / -${r.removed}.`, 'ok'); }
+  else if (!silent) toast(r.error || 'Não foi possível sincronizar com o Discord.', 'error');
+}
+async function loadServers(ev) {
   const wrap = $('serversGrid');
   if (!wrap) return;
+  if (ev && ev.type === 'click') await syncServersFromDiscord(false);
+  else if (!APP._srvSynced) { APP._srvSynced = true; await syncServersFromDiscord(true); }
   wrap.innerHTML = `<div class="empty"><div class="empty-icon">${icon('loader-2','spin')}</div><p>Carregando…</p></div>`;
   refreshIcons(wrap);
 
@@ -989,6 +998,11 @@ async function loadServers() {
     return;
   }
   APP.servers = r.servers || [];
+  if (r.locked) {
+    wrap.innerHTML = `<div class="empty"><div class="empty-icon">${icon('lock')}</div><h3>Cargo de Membro</h3><p>Você vira <strong>Cliente</strong> automaticamente ao receber uma key, e aí seus servidores são liberados.</p></div>`;
+    refreshIcons(wrap);
+    return;
+  }
   renderServersGrid();
 
   $('btnRefreshServers')?.addEventListener('click', loadServers, { once:true });
@@ -1805,7 +1819,7 @@ async function loadUsuarios() {
   }
 
   const roleTag = (role) => {
-    const map = { dev:'tag-gold', admin:'tag-bad', funcionario:'tag-info', cliente:'tag-ok', pending:'tag-warn' };
+    const map = { dev:'tag-gold', admin:'tag-bad', funcionario:'tag-info', cliente:'tag-ok', membro:'tag-info', pending:'tag-warn' };
     return `<span class="tag ${map[role] || 'tag-neutral'}">${escapeHtml(ROLES_LABEL[role] || role)}</span>`;
   };
 
@@ -2206,6 +2220,23 @@ function bindForgotModal() {
 // ═══════════════════════════════════════════════════════════
 // ⚡ MODAL — EDITAR MEU PERFIL (cliente)
 // ═══════════════════════════════════════════════════════════
+function bindDiscordLink() {
+  $('btnLinkDiscord')?.addEventListener('click', async () => {
+    const btn = $('btnLinkDiscord');
+    btn.disabled = true;
+    const r = await api('/api/me/discord/link-start', { method: 'POST', body: {} });
+    if (r.ok && r.url) { window.location.href = r.url; return; }
+    btn.disabled = false;
+    toast(r.error || 'Não foi possível iniciar a conexão com o Discord.', 'error');
+  });
+  const q = new URLSearchParams(location.search).get('discord');
+  if (q) {
+    const m = { vinculado: ['Discord conectado e verificado.', 'ok'], em_uso: ['Este Discord já está ligado a outra conta.', 'error'], erro: ['Não foi possível conectar o Discord.', 'error'] }[q];
+    if (m) setTimeout(() => toast(m[0], m[1]), 600);
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
+  }
+}
+
 function bindProfileModal() {
   $('btnEditProfile')?.addEventListener('click', () => {
     const emailInput = $('profileEmail');
@@ -2226,7 +2257,7 @@ function bindProfileModal() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
       return setMsg('profileMsg', 'E-mail inválido.', 'error');
     }
-    if (!/^\d{15,25}$/.test(discord_id)) {
+    if (discord_id && !/^\d{15,25}$/.test(discord_id)) {
       return setMsg('profileMsg', 'ID do Discord inválido (15–25 dígitos).', 'error');
     }
 
@@ -2238,7 +2269,7 @@ function bindProfileModal() {
 
     const r = await api('/api/me/profile', {
       method: 'PATCH',
-      body: { email, discord_id },
+      body: discord_id ? { email, discord_id } : { email },
     });
 
     btn.disabled = false;
@@ -2300,6 +2331,7 @@ function bindAllModals() {
   bindMaintenance();
   bindForcePremium();
   bindProfileModal();   // ← NOVO
+  bindDiscordLink();
 }
 
 // ═══════════════════════════════════════════════════════════
