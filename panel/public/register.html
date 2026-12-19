@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.min.js"></script>
 <link rel="stylesheet" href="/assets/frio.css?v=8">
+<link rel="stylesheet" href="/assets/fx.css?v=9">
 </head>
 <body class="auth-body">
 
@@ -38,8 +39,8 @@
 
     <h2>Crie sua conta no <span class="grad">Frio Painel</span></h2>
     <p class="auth-aside-sub">
-      Cadastre-se, confirme o e-mail e aguarde a aprovação do desenvolvedor
-      para liberar o acesso ao painel.
+      Conecte seu Discord, crie e-mail e senha e confirme o e-mail. Você entra
+      como Membro e vira Cliente ao receber uma key.
     </p>
 
     <div class="auth-steps">
@@ -47,7 +48,7 @@
         <div class="auth-step-num">1</div>
         <div>
           <h4>Cadastre-se</h4>
-          <p>Preencha e-mail, senha e seu ID do Discord.</p>
+          <p>Conecte o Discord e defina e-mail e senha.</p>
         </div>
       </div>
       <div class="auth-step">
@@ -60,15 +61,15 @@
       <div class="auth-step">
         <div class="auth-step-num">3</div>
         <div>
-          <h4>Aguarde aprovação</h4>
-          <p>O desenvolvedor libera sua conta.</p>
+          <h4>Entre no painel</h4>
+          <p>Você entra como Membro e vira Cliente ao receber uma key.</p>
         </div>
       </div>
     </div>
 
     <div class="auth-note">
       <i data-lucide="info"></i>
-      <p>Não usamos login por Discord. Seu ID é usado apenas para vincular servidores depois.</p>
+      <p>O Discord é obrigatório: ele confirma quem você é e permite entrar depois sem senha.</p>
     </div>
   </aside>
 
@@ -77,6 +78,23 @@
     <div class="auth-card-head">
       <h1>Criar conta</h1>
       <p class="auth-sub">Preencha os dados abaixo.</p>
+    </div>
+
+    <div id="dcConnect">
+      <a href="/auth/discord" class="btn btn-discord btn-block btn-lg">
+        <i data-lucide="gamepad-2"></i>
+        Conectar Discord (obrigatório)
+      </a>
+      <div class="auth-divider"><span>depois, e-mail e senha</span></div>
+    </div>
+
+    <div id="dcBanner" class="dc-banner" hidden>
+      <img id="dcAvatar" alt="" width="40" height="40" hidden>
+      <div class="dc-banner-txt">
+        <strong id="dcName">Discord confirmado</strong>
+        <span><i data-lucide="badge-check"></i> Conta do Discord verificada. Falta só o e-mail e a senha.</span>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="dcCancel">Trocar</button>
     </div>
 
     <form id="registerForm" novalidate autocomplete="on">
@@ -96,24 +114,6 @@
           <input type="text" id="username" autocomplete="nickname"
                  placeholder="Seu nome" maxlength="40">
         </div>
-      </div>
-
-      <div class="field">
-        <label for="discordId">
-          ID do Discord <span class="req">obrigatório</span>
-        </label>
-        <div class="input-wrap">
-          <i data-lucide="message-circle"></i>
-          <input type="text" id="discordId"
-                 inputmode="numeric" autocomplete="off"
-                 placeholder="Ex: 123456789012345678"
-                 pattern="\d{15,25}" required maxlength="25">
-        </div>
-        <p class="field-hint">
-          Discord → <strong>Configurações</strong> → <strong>Avançado</strong> →
-          ative <strong>Modo Desenvolvedor</strong>. Depois clique com o botão direito
-          no seu nome e escolha <strong>Copiar ID</strong>.
-        </p>
       </div>
 
       <div class="field">
@@ -186,8 +186,8 @@
     <p class="modal-sub">
       Enviamos um link de confirmação para<br>
       <strong id="successEmail">seu e-mail</strong>.<br><br>
-      Depois de confirmar, aguarde a <strong>aprovação do desenvolvedor</strong>
-      para liberar o acesso ao painel.
+      Depois de confirmar, é só <strong>entrar no painel</strong>.
+      Sua conta já nasce com o cargo de membro.
     </p>
     <div class="modal-btns center">
       <a href="/login" class="btn btn-primary">
@@ -297,6 +297,28 @@
     else { lab.textContent = ''; }
   }
 
+
+  // ═══ Discord já confirmado (veio do "Continuar com Discord") ═══
+  let dcVerified = false;
+  (async () => {
+    try {
+      const r = await fetch('/api/auth/discord/pending', { credentials: 'include' });
+      const d = await r.json();
+      if (!d?.ok || !d.pending) return;
+      dcVerified = true;
+      $('dcConnect').hidden = true;
+      $('dcBanner').hidden = false;
+      $('dcName').textContent = d.pending.username || 'Discord confirmado';
+      if (d.pending.avatar_url) { $('dcAvatar').src = d.pending.avatar_url; $('dcAvatar').hidden = false; }
+      if (d.pending.username && !$('username').value) $('username').value = d.pending.username.slice(0, 40);
+      if (window.lucide) try { window.lucide.createIcons(); } catch {}
+    } catch {}
+  })();
+  $('dcCancel')?.addEventListener('click', async () => {
+    try { await api('/api/auth/discord/cancel', { method: 'POST', body: '{}' }); } catch {}
+    window.location.replace('/register');
+  });
+
   // ═══ Submit ═══
   $('registerForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -304,13 +326,12 @@
 
     const email = ($('email').value || '').trim();
     const username = ($('username').value || '').trim();
-    const discordId = ($('discordId').value || '').trim();
     const password = $('password').value || '';
     const confirm = $('confirm').value || '';
 
     if (!email) return setMsg($('formMsg'), 'Informe seu e-mail.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return setMsg($('formMsg'), 'E-mail inválido.');
-    if (!/^\d{15,25}$/.test(discordId)) return setMsg($('formMsg'), 'ID do Discord inválido (15 a 25 dígitos).');
+    if (!dcVerified) return setMsg($('formMsg'), 'Conecte o Discord primeiro: ele é obrigatório para criar a conta.');
     if (!password || password.length < 8) return setMsg($('formMsg'), 'A senha deve ter pelo menos 8 caracteres.');
     if (password !== confirm) return setMsg($('formMsg'), 'As senhas não coincidem.');
     if (!$('acceptTerms').checked) return setMsg($('formMsg'), 'Você precisa aceitar os Termos e a Política de Privacidade.');
@@ -325,7 +346,6 @@
       body: JSON.stringify({
         email,
         password,
-        discord_id: discordId,
         username: username || undefined,
       }),
     });
@@ -363,5 +383,6 @@
 </footer>
 <script>document.querySelectorAll('.frio-current-year').forEach(function(el){el.textContent=new Date().getFullYear()});</script>
 
+<script src="/assets/fx.js?v=9" defer></script>
 </body>
 </html>

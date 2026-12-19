@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/auth.css?v=20261009">
 <link rel="stylesheet" href="/assets/frio.css?v=8">
+<link rel="stylesheet" href="/assets/fx.css?v=9">
 </head>
 <body>
 <div class="auth-page active">
@@ -34,14 +35,14 @@
         <h1 style="background:linear-gradient(135deg,#fff,#86efac);-webkit-background-clip:text;-webkit-text-fill-color:transparent">E-mail confirmado!</h1>
         <p class="auth-sub" id="okSub">
           Sua conta foi verificada com sucesso.<br>
-          Agora aguarde a <strong>aprovação da staff</strong> para acessar o painel.
+          Agora é só <strong>entrar no painel</strong>.
         </p>
 
         <div style="padding:14px 16px;background:rgba(88,101,242,.1);border:1px solid rgba(88,101,242,.3);border-radius:12px;margin:20px 0;text-align:left">
           <p style="font-size:12.5px;color:var(--txt-2);margin:0;line-height:1.6">
             <strong style="color:#a5b4fc">📬 Próximos passos:</strong><br>
-            1. Você receberá uma notificação no Discord quando for aprovado<br>
-            2. Só então poderá fazer login no painel<br>
+            1. Faça login com e-mail e senha ou com o Discord<br>
+            2. Ao receber uma key você vira Cliente e seus servidores onde você é administrador aparecem sozinhos<br>
             3. Dúvidas? Entre em contato com a staff
           </p>
         </div>
@@ -56,7 +57,7 @@
       <div id="s-already" style="display:none">
         <div style="font-size:60px;margin-bottom:16px">✨</div>
         <h1 style="background:linear-gradient(135deg,#fff,#a5b4fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent">E-mail já confirmado</h1>
-        <p class="auth-sub">Sua conta já está verificada. Aguarde aprovação ou faça login.</p>
+        <p class="auth-sub">Sua conta já está verificada. Faça login para continuar.</p>
         <a href="/" class="btn btn-primary btn-block" style="text-decoration:none">
           🚀 Ir pro login
         </a>
@@ -352,5 +353,6 @@
 </footer>
 <script>document.querySelectorAll('.frio-current-year').forEach(function(el){el.textContent=new Date().getFullYear()});</script>
 
+<script src="/assets/fx.js?v=9" defer></script>
 </body>
 </html>
