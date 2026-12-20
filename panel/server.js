@@ -700,6 +700,12 @@ app.post('/api/auth/login', rateLimit(10, 15 * 60 * 1000), async (req, res) => {
     if (!isValidEmail(email)) return res.status(400).json({ ok: false, error: 'E-mail inválido' });
 
     const emailNorm = email.toLowerCase().trim();
+
+    // Discord obrigatório: sem OAuth recente não há nem tentativa de senha.
+    const dcIdent = dcRead(req.cookies?.[DC_REG_COOKIE], 20 * 60 * 1000);
+    if (!dcIdent || !isValidDiscordId(dcIdent.id)) {
+      return res.status(403).json({ ok: false, error: 'Entre com o Discord primeiro.', code: 'DISCORD_REQUIRED' });
+    }
     // Limite por conta (só conta FALHAS): trocar o IP (cabeçalho forjado) não permite tentar senhas à vontade,
     // e logins bem-sucedidos não gastam a cota.
     const emailKey = `login-email:${emailNorm}`;
@@ -743,6 +749,18 @@ app.post('/api/auth/login', rateLimit(10, 15 * 60 * 1000), async (req, res) => {
       return reject(403, 'inactive', { error: 'Conta desativada' });
     }
 
+    // O Discord logado precisa ser o da conta. Conta antiga sem Discord: vincula agora (e-mail + senha provam a posse).
+    if (admin.discord_id && String(admin.discord_id) !== dcIdent.id) {
+      return reject(403, 'discord_mismatch', { error: 'Este Discord não pertence a esta conta. Troque o Discord ou use a conta certa.', code: 'DISCORD_MISMATCH' });
+    }
+    if (!admin.discord_id) {
+      const { data: other } = await supaAdmin.from('panel_admins').select('user_id').eq('discord_id', dcIdent.id).maybeSingle();
+      if (other && other.user_id !== admin.user_id) return reject(403, 'discord_in_use', { error: 'Este Discord já está ligado a outra conta.', code: 'DISCORD_IN_USE' });
+      const { error: lkErr } = await supaAdmin.from('panel_admins').update({ discord_id: dcIdent.id }).eq('user_id', admin.user_id);
+      if (lkErr) { console.error('[LOGIN] link discord:', lkErr.message); return reject(500, 'link_failed', { error: 'Não foi possível vincular o Discord.' }); }
+      admin.discord_id = dcIdent.id;
+    }
+
     const keep = remember === true || remember === 'true';
     const sessionId = await createSession(data.user.id, data.session.access_token, req, ttlFor(keep));
     if (!sessionId) {
@@ -756,7 +774,9 @@ app.post('/api/auth/login', rateLimit(10, 15 * 60 * 1000), async (req, res) => {
     req.user = data.user;
     req.admin = admin;
     req.sessionId = sessionId;
-    await audit(req, 'login', { metadata: { role: admin.role, plan: admin.plan || 'basic' } });
+    res.clearCookie(DC_REG_COOKIE, { path: '/' });
+    await syncUserGuildsStored(admin.discord_id);
+    await audit(req, 'login', { metadata: { role: admin.role, plan: admin.plan || 'basic', method: 'discord+senha' } });
 
     return res.json({
       ok: true, csrf, session_id: sessionId,
@@ -864,10 +884,10 @@ function dcRead(token, maxAgeMs) {
   } catch { return null; }
 }
 const dcRedirectUri = () => `${baseUrl()}/auth/discord/callback`;
-function dcAuthorizeUrl(state) {
+function dcAuthorizeUrl(state, scope = DISCORD_OAUTH_SCOPE) {
   return 'https://discord.com/oauth2/authorize?' + new URLSearchParams({
     client_id: DISCORD_CLIENT_ID, redirect_uri: dcRedirectUri(), response_type: 'code',
-    scope: DISCORD_OAUTH_SCOPE, state,
+    scope, state,
   });
 }
 function dcStartCookie(res, nonce) {
@@ -918,6 +938,7 @@ app.get('/auth/discord/callback', rateLimit(30, 15 * 60 * 1000), async (req, res
       tok = await tr.json();
     } catch { return fail('rede'); }
     if (!tok?.access_token) return fail('troca');
+    if (st.m !== 'verify' && !String(tok.scope || '').split(/[\s+]/).includes('guilds')) return fail('escopo');
 
     // 2) quem é a pessoa
     let du;
@@ -928,13 +949,18 @@ app.get('/auth/discord/callback', rateLimit(30, 15 * 60 * 1000), async (req, res
     if (!du?.id || !isValidDiscordId(du.id)) return fail('perfil');
 
     // 3) registra na verificação do bot (mesma tabela e formato do bot)
-    const { error: vErr } = await supaAdmin.from('verifications').upsert({
+    // (na verificação de membro não sobrescreve um token que já tenha o escopo `guilds`)
+    const keepTok = st.m === 'verify' ? (await supaAdmin.from('verifications').select('user_id').eq('user_id', du.id).maybeSingle()).data : null;
+    const { error: vErr } = keepTok ? { error: null } : await supaAdmin.from('verifications').upsert({
       user_id: du.id,
       access_token: tok.access_token,
       refresh_token: tok.refresh_token,
       expires_at: new Date(Date.now() + (Number(tok.expires_in) || 604800) * 1000).toISOString(),
     }, { onConflict: 'user_id' });
     if (vErr) console.error('[DISCORD-LOGIN] verifications:', vErr.message);
+
+    // ── Verificação de membro pelo site (link vindo do bot) ──
+    if (st.m === 'verify') return verif.onOAuth(req, res, { st, du, tok });
 
     // ── Vincular a conta já logada ──
     if (st.m === 'link') {
@@ -949,48 +975,20 @@ app.get('/auth/discord/callback', rateLimit(30, 15 * 60 * 1000), async (req, res
       return res.redirect('/app?discord=vinculado#account');
     }
 
-    // ── Login ──
-    const { data: admin } = await supaAdmin.from('panel_admins').select('*').eq('discord_id', du.id).maybeSingle();
-
-    // Ainda não tem conta: o Discord já está confirmado, o site pede e-mail, senha etc.
-    if (!admin) {
-      res.cookie(DC_REG_COOKIE, dcSign({
-        t: Date.now(), id: du.id, u: String(du.global_name || du.username || '').slice(0, 60), a: du.avatar || null,
-      }), { httpOnly: true, secure: IS_PROD, sameSite: 'lax', maxAge: 20 * 60 * 1000, path: '/' });
-      return res.redirect('/register?discord=1');
-    }
-
-    req.user = { id: admin.user_id, email: admin.email };
-    const reject = async (reason, code) => {
-      await audit(req, 'login_failed', { success: false, error_reason: reason, metadata: { method: 'discord', discord_id: du.id } });
-      return fail(code);
-    };
-    if (admin.banned) return reject('banned', 'banida');
-    await syncUserGuilds(du.id, tok.access_token);
-    if (!admin.ativo) return admin.role === 'pending' ? reject('pending_approval', 'pendente') : reject('inactive', 'desativada');
-
-    // Não pula a confirmação de e-mail (o link mágico confirmaria o e-mail sozinho).
-    const { data: au } = await supaAdmin.auth.admin.getUserById(admin.user_id);
-    if (!au?.user?.email) return fail('sessao');
-    if (!au.user.email_confirmed_at) return reject('email_not_confirmed', 'email');
-
-    // Sessão do Supabase sem senha: link mágico gerado no servidor e consumido na hora.
-    const { data: link, error: lErr } = await supaAdmin.auth.admin.generateLink({ type: 'magiclink', email: au.user.email });
-    const tokenHash = link?.properties?.hashed_token;
-    if (lErr || !tokenHash) { console.error('[DISCORD-LOGIN] generateLink:', lErr?.message); return fail('sessao'); }
-    const { data: vs, error: vsErr } = await newAuthClient().auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
-    if (vsErr || !vs?.session) { console.error('[DISCORD-LOGIN] verifyOtp:', vsErr?.message); return fail('sessao'); }
-
-    const keep = st.r === 1;
-    const sessionId = await createSession(admin.user_id, vs.session.access_token, req, ttlFor(keep));
-    if (!sessionId) { await revokeSupabaseToken(vs.session.access_token); return fail('sessao'); }
-
-    setAuthCookies(res, vs.session, keep);
-    setCsrfCookie(res, keep);
-    req.user = vs.user; req.admin = admin; req.sessionId = sessionId;
-    await audit(req, 'login', { metadata: { role: admin.role, plan: admin.plan || 'basic', method: 'discord' } });
-    return res.redirect('/app');
+    // ── Login: Discord confirmado → pede e-mail e senha (contas antigas vinculam aqui) ──
+    res.cookie(DC_REG_COOKIE, dcSign({
+      t: Date.now(), id: du.id, u: String(du.global_name || du.username || '').slice(0, 60), a: du.avatar || null,
+    }), { httpOnly: true, secure: IS_PROD, sameSite: 'lax', maxAge: 20 * 60 * 1000, path: '/' });
+    return res.redirect('/login?discord=ok');
   } catch (e) { console.error('[DISCORD-CALLBACK]', e); return fail('erro'); }
+});
+
+// Verificação de membros pelo site (/verificacao-discord/<id>/callback)
+const verif = require('./verificacao')(app, {
+  supaAdmin, rateLimit, clientIp, clientSecret: DISCORD_CLIENT_SECRET, dcSign, dcStartCookie, dcAuthorizeUrl,
+  requireAdmin, csrfProtect, audit, canAccessGuild, discordToken: DISCORD_TOKEN, clientId: DISCORD_CLIENT_ID,
+  publicDir: path.join(__dirname, 'public'),
+  oauthReady: () => !!(DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET),
 });
 
 // Dados do Discord já confirmado, para a tela de cadastro

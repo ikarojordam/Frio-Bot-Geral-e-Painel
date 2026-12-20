@@ -375,3 +375,36 @@ Esta versão reorganiza a página inicial com atalhos de recursos, apresentaçã
 - O ID do Discord deixou de ser obrigatório no cadastro por e-mail. Se o banco reclamar de `NOT NULL`, rode: `ALTER TABLE panel_admins ALTER COLUMN discord_id DROP NOT NULL;`
 - A autorização grava `access_token`/`refresh_token` em `verifications` (mesmo formato do bot), então o bot pode adicionar essa pessoa a servidores (`guilds.join`).
 - Opcional: `OAUTH_STATE_SECRET` (se ausente usa `VERIFY_SECRET` ou a service key) assina o `state` do OAuth.
+
+## Login: Discord + e-mail e senha (obrigatório)
+
+- Todo login passa pelo Discord (OAuth) **e** depois pede e-mail e senha da conta. Sem o Discord confirmado, o servidor nem tenta a senha.
+- Conta antiga (sem Discord vinculado): entra com o Discord, informa o e-mail e a senha de sempre, e o Discord fica vinculado.
+- O Discord da conta tem que ser o mesmo do login (senão: "Este Discord não pertence a esta conta").
+- Todo login renova a permissão `guilds`, então contas sem essa permissão são obrigadas a autorizar de novo.
+- Cargos: cadastro novo = `membro`; vira `cliente` sozinho ao receber (ou resgatar) uma key. Membro não controla servidores.
+
+## Verificação de membros pelo site
+
+Substitui o site externo que o bot usava. O botão **Verificar** do bot abre:
+
+```
+https://SEU-PAINEL/verificacao-discord/<id-unico>/callback
+```
+
+1. A página mostra **Verificando…** e confere o link (assinado pelo bot com o `DISCORD_CLIENT_SECRET`, válido por 15 min).
+2. Manda a pessoa autorizar no Discord (precisa ser a mesma conta que clicou no botão).
+3. O bot confirma que ela está no servidor (job `oauth`), e aparece o **captcha** (5 tentativas).
+4. IP, navegador, sistema, tela, fuso e idioma ficam em `verification_logs` (aba **Verificações** do painel, para dev/admin).
+5. O painel cria o job `verified`; o bot dá o cargo de verificado, avisa no canal de logs (opcional) e a página leva a pessoa de volta ao Discord.
+
+Configuração:
+- Rode `supabase-verificacao.sql` no Supabase (tabelas `site_verifications`, `verification_jobs`, `verification_logs`).
+- No painel, `DISCORD_CLIENT_SECRET` precisa ser **o mesmo** do bot. Não precisa cadastrar redirect novo (usa `/auth/discord/callback`).
+- No bot, defina `PANEL_URL=https://SEU-PAINEL` (sem `/` no fim). O bot consulta `PANEL_URL/api/bot-jobs` a cada poucos segundos.
+
+## Banco de dados (pasta `sql/`)
+Rode `sql/00-TUDO.sql` no SQL Editor do Supabase (ou os arquivos 01→04 em ordem). Veja `sql/README.md`.
+
+## Categoria "Verificados" (dev/admin)
+Menu **Verificados**: *Visão geral* (totais, gráfico de 14 dias, servidores, atividade), *Membros verificados* (busca, renovar/remover autorização, "Levar todos" para um servidor sem limite, em lotes) e *Logs de verificação* (filtros, paginação, CSV). Ao entrar com o Discord a pessoa autoriza o escopo `guilds.join`; os tokens ficam só no servidor (nunca vão ao navegador).
