@@ -14,6 +14,8 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/bricolage-grotesque-latin-wght-normal.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/geist-latin-wght-normal.woff2" crossorigin>
 <link rel="stylesheet" href="/assets/frio.css?v=8">
 <link rel="stylesheet" href="/assets/fx.css?v=9">
 </head>
@@ -112,6 +114,11 @@
       <a class="nav-link hidden" data-nav="tickets-global" data-roles="dev,admin"><i data-lucide="ticket"></i><span>Tickets Global</span></a>
       <a class="nav-link hidden" data-nav="financial" data-roles="dev,admin"><i data-lucide="wallet"></i><span>Financeiro</span></a>
 
+      <div class="nav-section hidden" data-roles="dev,admin">Verificados</div>
+      <a class="nav-link hidden" data-nav="verif-dash" data-roles="dev,admin"><i data-lucide="shield-check"></i><span>Visão geral</span></a>
+      <a class="nav-link hidden" data-nav="verif-members" data-roles="dev,admin"><i data-lucide="users-round"></i><span>Membros verificados</span></a>
+      <a class="nav-link hidden" data-nav="verifs" data-roles="dev,admin"><i data-lucide="scroll-text"></i><span>Logs de verificação</span></a>
+
       <div class="nav-section hidden" data-roles="dev">Servidores (DEV)</div>
       <a class="nav-link hidden" data-nav="dev-servers" data-roles="dev"><i data-lucide="radar"></i><span>Gerenciar Servidores</span></a>
       <a class="nav-link hidden" data-nav="dev-server-search" data-roles="dev"><i data-lucide="search"></i><span>Buscar Servidor</span></a>
@@ -123,9 +130,8 @@
       <a class="nav-link hidden" data-nav="broadcast" data-roles="dev"><i data-lucide="megaphone"></i><span>Broadcast</span></a>
       <a class="nav-link hidden" data-nav="backup" data-roles="dev"><i data-lucide="database"></i><span>Backup &amp; Sync</span></a>
 
-      <div class="nav-section hidden" data-roles="dev">Usuários</div>
+      <div class="nav-section hidden" data-roles="dev">Contas &amp; segurança</div>
       <a class="nav-link hidden" data-nav="usuarios" data-roles="dev"><i data-lucide="users"></i><span>Usuários</span></a>
-      <a class="nav-link hidden" data-nav="pending" data-roles="dev"><i data-lucide="user-check"></i><span>Aprovações</span><span class="badge-dot hidden" id="navPendingBadge">0</span></a>
       <a class="nav-link hidden" data-nav="audit" data-roles="dev"><i data-lucide="scroll-text"></i><span>Auditoria</span></a>
     </nav>
 
@@ -608,6 +614,67 @@
         </div>
         <p class="page-sub">Contas aguardando aprovação do desenvolvedor. Aprovar libera o acesso ao painel.</p>
         <div class="list" id="pendingList"><div class="empty-sm">Carregando…</div></div>
+      </section>
+
+      <!-- ═══════════ PAGE: VERIFICADOS — VISÃO GERAL ═══════════ -->
+      <section class="page" id="page-verif-dash">
+        <div class="page-head">
+          <h1><i data-lucide="shield-check"></i>Verificados</h1>
+          <div class="page-head-actions"><button id="btnVdRefresh" class="btn btn-ghost btn-sm"><i data-lucide="refresh-cw"></i>Atualizar</button></div>
+        </div>
+        <div class="stats-grid" id="vdStats"></div>
+        <div class="charts-grid" id="vdCharts"></div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-head"><h3><i data-lucide="activity"></i>Atividade recente</h3><a class="card-link" data-nav-go="verifs">Ver todos os logs<i data-lucide="arrow-right"></i></a></div>
+          <div class="table-wrap" id="vdRecent"></div>
+        </div>
+      </section>
+
+      <!-- ═══════════ PAGE: VERIFICADOS — MEMBROS ═══════════ -->
+      <section class="page" id="page-verif-members">
+        <div class="page-head">
+          <h1><i data-lucide="users-round"></i>Membros verificados</h1>
+          <div class="page-head-actions"><button id="btnVmRefresh" class="btn btn-ghost btn-sm"><i data-lucide="refresh-cw"></i>Atualizar</button></div>
+        </div>
+        <div class="card" id="vmLevar">
+          <div class="card-head"><h3><i data-lucide="send"></i>Levar para um servidor</h3></div>
+          <p class="muted" style="margin:0 0 12px">Usa a autorização OAuth2 que cada pessoa deu ao entrar com o Discord. Sem limite: o painel processa em lotes até acabar.</p>
+          <div class="filters">
+            <div class="field"><label>Servidor</label><div class="input-wrap"><i data-lucide="server"></i><select id="vmGuild"></select></div></div>
+            <div class="field" style="align-self:end"><button class="btn btn-primary" id="vmGo"><i data-lucide="send"></i>Levar todos</button> <button class="btn btn-ghost hidden" id="vmStop">Parar</button></div>
+          </div>
+          <div class="vm-progress hidden" id="vmProg"><div class="vm-bar"><span id="vmBar"></span></div><div class="muted" id="vmProgTxt"></div></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="filters">
+            <div class="field"><label>Buscar</label><div class="input-wrap"><i data-lucide="search"></i><input type="text" id="vmSearch" placeholder="Nome ou ID do Discord"></div></div>
+          </div>
+          <div class="table-wrap" id="vmTable"><div class="empty">Carregando…</div></div>
+          <div class="pagination"><button class="btn btn-ghost btn-sm" id="vmPrev"><i data-lucide="chevron-left"></i></button><span id="vmInfo" class="muted"></span><button class="btn btn-ghost btn-sm" id="vmNext"><i data-lucide="chevron-right"></i></button></div>
+        </div>
+      </section>
+
+      <!-- ═══════════ PAGE: VERIFICADOS — LOGS ═══════════ -->
+      <section class="page" id="page-verifs">
+        <div class="page-head">
+          <h1><i data-lucide="scroll-text"></i>Logs de verificação</h1>
+          <div class="page-head-actions">
+            <button id="btnVerifsCsv" class="btn btn-success btn-sm"><i data-lucide="download"></i>Exportar CSV</button>
+            <button id="btnVerifsRefresh" class="btn btn-ghost btn-sm"><i data-lucide="refresh-cw"></i></button>
+          </div>
+        </div>
+        <p class="muted" style="margin:-6px 0 14px">Cada passo da verificação pelo site, com IP e dispositivo.</p>
+        <div class="card">
+          <div class="filters">
+            <div class="field"><label>Evento</label><div class="input-wrap"><i data-lucide="activity"></i><select id="vfEvent"><option value="">Todos</option><option value="abriu">Abriu o link</option><option value="oauth_ok">Autorizou no Discord</option><option value="bot_confirmou_membro">Bot confirmou</option><option value="captcha_ok">Captcha resolvido</option><option value="captcha_falhou">Captcha errado</option><option value="captcha_bloqueado">Captcha bloqueado</option><option value="conta_diferente">Conta diferente</option><option value="bot_erro">Erro no bot</option><option value="cargo_entregue">Cargo entregue</option></select></div></div>
+            <div class="field"><label>IP</label><div class="input-wrap"><i data-lucide="globe"></i><input type="text" id="vfIp" placeholder="Ex: 200.150.10.5"></div></div>
+            <div class="field"><label>ID do usuário</label><div class="input-wrap"><i data-lucide="user"></i><input type="text" id="vfUser" placeholder="ID do Discord"></div></div>
+            <div class="field"><label>Resultado</label><div class="input-wrap"><i data-lucide="check-circle-2"></i><select id="vfSuccess"><option value="">Todos</option><option value="true">Sucesso</option><option value="false">Falha</option></select></div></div>
+            <div class="field" style="align-self:end"><button class="btn btn-primary" id="vfApply"><i data-lucide="filter"></i>Filtrar</button></div>
+          </div>
+          <div class="table-wrap" id="verifsTable"><div class="empty">Carregando…</div></div>
+          <div class="pagination"><button class="btn btn-ghost btn-sm" id="vfPrev"><i data-lucide="chevron-left"></i></button><span id="vfInfo" class="muted"></span><button class="btn btn-ghost btn-sm" id="vfNext"><i data-lucide="chevron-right"></i></button></div>
+        </div>
       </section>
 
       <!-- ═══════════ PAGE: DEV — AUDITORIA ═══════════ -->

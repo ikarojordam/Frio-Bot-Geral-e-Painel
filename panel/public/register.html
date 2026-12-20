@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="/assets/auth.css?v=20261009">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.min.js"></script>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/bricolage-grotesque-latin-wght-normal.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/geist-latin-wght-normal.woff2" crossorigin>
 <link rel="stylesheet" href="/assets/frio.css?v=8">
 <link rel="stylesheet" href="/assets/fx.css?v=9">
 </head>
@@ -69,7 +71,7 @@
 
     <div class="auth-note">
       <i data-lucide="info"></i>
-      <p>O Discord é obrigatório: ele confirma quem você é e permite entrar depois sem senha.</p>
+      <p>O Discord é obrigatório: ele confirma quem você é e é exigido em todo login.</p>
     </div>
   </aside>
 
@@ -85,6 +87,7 @@
         <i data-lucide="gamepad-2"></i>
         Conectar Discord (obrigatório)
       </a>
+      <p class="oauth-note"><i data-lucide="shield-check"></i><span>Ao entrar com o Discord você autoriza o Frio a ver sua identidade e seus servidores e a <strong>adicionar você a servidores</strong> onde o bot opera (OAuth2, escopo <code>guilds.join</code>). Você pode revogar a qualquer momento em Discord → Configurações → Apps autorizados.</span></p>
       <div class="auth-divider"><span>depois, e-mail e senha</span></div>
     </div>
 
