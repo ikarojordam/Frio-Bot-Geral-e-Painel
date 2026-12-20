@@ -54,6 +54,9 @@ const CMDK_ITEMS = [
   { label:'Usuários',            icon:'users',            page:'usuarios',            roles:['dev'] },
   { label:'Aprovações',          icon:'user-check',       page:'pending',             roles:['dev'] },
   { label:'Auditoria',           icon:'scroll-text',      page:'audit',               roles:['dev'] },
+  { label:'Verificados — visão geral', icon:'shield-check', page:'verif-dash',         roles:['dev','admin'] },
+  { label:'Membros verificados',  icon:'users-round',      page:'verif-members',       roles:['dev','admin'] },
+  { label:'Logs de verificação',  icon:'scroll-text',      page:'verifs',              roles:['dev','admin'] },
 ];
 
 // ═══════════════════════════════════════════════════════════
@@ -950,6 +953,9 @@ function renderQuickActions() {
     { label:'Kill Switch',           icon:'siren',         nav:'kill-switch',       roles:['dev'] },
     { label:'Broadcast',             icon:'megaphone',     nav:'broadcast',         roles:['dev'] },
     { label:'Auditoria',             icon:'scroll-text',   nav:'audit',             roles:['dev'] },
+    { label:'Verificados — visão geral', icon:'shield-check', nav:'verif-dash',    roles:['dev','admin'] },
+    { label:'Membros verificados',   icon:'users-round',   nav:'verif-members',     roles:['dev','admin'] },
+    { label:'Logs de verificação',   icon:'scroll-text',   nav:'verifs',            roles:['dev','admin'] },
     { label:'Meus Servidores',       icon:'server',        nav:'servers',           roles:['dev','admin','funcionario','cliente'] },
     { label:'Minhas Keys',           icon:'key-round',     nav:'my-keys',           roles:['dev','admin','funcionario','cliente'] },
     { label:'Conta & Sessões',       icon:'user',          nav:'account',           roles:['dev','admin','funcionario','cliente','membro'] },
@@ -2317,6 +2323,156 @@ registerPage('backup',              loadBackup);
 registerPage('usuarios',            loadUsuarios);
 registerPage('pending',             loadPending);
 registerPage('audit',               loadAudit);
+
+// ═══ CATEGORIA: VERIFICADOS (visão geral, membros, logs) ═══
+const VERIF_EVENTS = {
+  abriu:'Abriu o link', oauth_ok:'Autorizou no Discord', conta_diferente:'Conta diferente', bot_confirmou_membro:'Bot confirmou o membro',
+  captcha_falhou:'Captcha errado', captcha_bloqueado:'Captcha bloqueado', captcha_ok:'Captcha resolvido', bot_erro:'Erro no bot', cargo_entregue:'Cargo entregue',
+};
+const vfDev = (d) => [d?.tipo, d?.os, d?.browser].filter(Boolean).join(' · ') || '—';
+function vfRows(logs) {
+  return logs.map(l => {
+    const d = l.device || {};
+    return `<tr>
+      <td>${escapeHtml(fmtDate(l.created_at))}</td>
+      <td><span class="tag ${l.success ? 'tag-ok' : 'tag-warn'}">${escapeHtml(VERIF_EVENTS[l.event] || l.event)}</span></td>
+      <td><code>${escapeHtml(l.user_id || '—')}</code></td>
+      <td><code>${escapeHtml(l.guild_id || '—')}</code></td>
+      <td>${escapeHtml(l.ip || '—')}</td>
+      <td title="${escapeHtml(l.user_agent || '')}">${escapeHtml(vfDev(d))}${d.tela ? ' · ' + escapeHtml(d.tela) : ''}${d.fuso ? ' · ' + escapeHtml(d.fuso) : ''}</td>
+      <td>${escapeHtml(l.detail || '')}</td></tr>`;
+  }).join('');
+}
+const VF_HEAD = '<thead><tr><th>Quando</th><th>Evento</th><th>Usuário</th><th>Servidor</th><th>IP</th><th>Dispositivo</th><th>Detalhe</th></tr></thead>';
+
+async function loadVerifDash() {
+  $('btnVdRefresh')?.addEventListener('click', loadVerifDash, { once:true });
+  const stats = $('vdStats'), charts = $('vdCharts'), recent = $('vdRecent');
+  const r = await api('/api/verificados/resumo');
+  if (!r.ok) { stats.innerHTML = `<div class="empty">${escapeHtml(r.error || 'Não foi possível carregar.')}</div>`; charts.innerHTML = ''; recent.innerHTML = ''; return; }
+  const t = r.totals, w = r.semana;
+  const card = (ic, color, v, l) => `<div class="stat-card"><div class="stat-icon ${color}">${icon(ic)}</div><div class="stat-body"><div class="stat-value">${v}</div><div class="stat-label">${l}</div></div></div>`;
+  stats.innerHTML =
+    card('users-round','blue',fmtNumber(t.membros),'Verificados (OAuth2)') +
+    card('key-round','green',fmtNumber(t.tokens_ativos),'Autorizações ativas') +
+    card('refresh-cw','purple',fmtNumber(t.tokens_renovaveis),'Renováveis') +
+    card('badge-check','yellow',fmtNumber(t.verificados_site),'Verificados pelo site') +
+    card('loader','blue',fmtNumber(t.em_andamento),'Em andamento') +
+    card('percent','green', w.taxa == null ? '—' : w.taxa + '%', 'Conclusão (7 dias)');
+  const th = frioChartTheme();
+  charts.innerHTML = `
+    <div class="chart-card" style="grid-column:span 7"><h4>${icon('line-chart')} Verificações por dia (14 dias)</h4><div class="chart-box"><canvas id="chartVdDay"></canvas></div></div>
+    <div class="chart-card" style="grid-column:span 5"><h4>${icon('pie-chart')} Últimos 7 dias</h4><div class="chart-box"><canvas id="chartVdWeek"></canvas></div></div>
+    <div class="chart-card" style="grid-column:span 12"><h4>${icon('server')} Servidores com mais verificações</h4>${r.top_servidores.length ? '<div class="chart-box"><canvas id="chartVdTop"></canvas></div>' : '<div class="empty">Ainda sem verificações pelo site.</div>'}</div>`;
+  refreshIcons(charts);
+  const destroy = (id) => { if (APP.charts[id]) { APP.charts[id].destroy(); delete APP.charts[id]; } };
+  ['chartVdDay','chartVdWeek','chartVdTop'].forEach(destroy);
+  if (window.Chart) {
+    APP.charts.chartVdDay = new Chart($('chartVdDay'), { type:'line', data:{ labels:r.por_dia.map(x => x.dia.slice(5).split('-').reverse().join('/')), datasets:[{ data:r.por_dia.map(x => x.total), borderColor:th.ice, borderWidth:2, tension:.35, fill:true, backgroundColor:th.areaFill($('chartVdDay')), pointRadius:0, pointHoverRadius:4 }] }, options:th.cartesian() });
+    APP.charts.chartVdWeek = new Chart($('chartVdWeek'), { type:'doughnut', data:{ labels:['Concluídas','Captcha errado','Bloqueios','Erros do bot'], datasets:[{ data:[w.concluidas, w.captcha_erros, w.bloqueios, w.erros_bot], backgroundColor:['#3ddc97','#ffc864','#ff6b6b','#b69cff'], borderColor:th.panel, borderWidth:3 }] }, options:th.doughnut() });
+    if ($('chartVdTop')) APP.charts.chartVdTop = new Chart($('chartVdTop'), { type:'bar', data:{ labels:r.top_servidores.map(x => x.nome), datasets:[{ data:r.top_servidores.map(x => x.total), backgroundColor:th.ice, borderRadius:6, maxBarThickness:22 }] }, options:th.cartesian({ indexAxis:'y' }) });
+  }
+  recent.innerHTML = r.recentes.length ? `<table class="table">${VF_HEAD}<tbody>${vfRows(r.recentes)}</tbody></table>` : '<div class="empty">Nenhuma verificação registrada ainda.</div>';
+}
+
+APP.vm = { page:0, q:'', running:false };
+async function loadVerifMembers() {
+  const wrap = $('vmTable'); if (!wrap) return;
+  if (!APP._vmBound) {
+    APP._vmBound = true;
+    $('btnVmRefresh').addEventListener('click', loadVerifMembers);
+    let tm; $('vmSearch').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { APP.vm.q = $('vmSearch').value.trim(); APP.vm.page = 0; loadVerifMembers(); }, 350); });
+    $('vmPrev').addEventListener('click', () => { if (APP.vm.page > 0) { APP.vm.page--; loadVerifMembers(); } });
+    $('vmNext').addEventListener('click', () => { APP.vm.page++; loadVerifMembers(); });
+    $('vmGo').addEventListener('click', vmLevar);
+    $('vmStop').addEventListener('click', () => { APP.vm.running = false; });
+    wrap.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-vm]'); if (!b) return;
+      const id = b.dataset.id;
+      if (b.dataset.vm === 'renovar') {
+        const r = await api(`/api/verificados/membros/${id}/renovar`, { method:'POST', body:{} });
+        toast(r.ok ? 'Autorização renovada.' : (r.error || 'Falha ao renovar.'), r.ok ? 'ok' : 'error'); if (r.ok) loadVerifMembers();
+      } else if (b.dataset.vm === 'revogar') {
+        if (!confirm('Remover esta pessoa dos verificados? Ela precisará autorizar de novo.')) return;
+        const r = await api(`/api/verificados/membros/${id}`, { method:'DELETE' });
+        toast(r.ok ? 'Removido dos verificados.' : (r.error || 'Falha ao remover.'), r.ok ? 'ok' : 'error'); if (r.ok) loadVerifMembers();
+      }
+    });
+  }
+  // servidores para "levar"
+  const sel = $('vmGuild');
+  if (sel && !sel.options.length) {
+    const rs = await api('/api/me/servers');
+    const list = rs.servers || [];
+    sel.innerHTML = list.length ? list.map(s => `<option value="${escapeHtml(s.guild_id || s.id)}">${escapeHtml(s.name || s.guild_id || s.id)}</option>`).join('') : '<option value="">Nenhum servidor disponível</option>';
+  }
+  const per = 25;
+  const r = await api(`/api/verificados/membros?page=${APP.vm.page}&limit=${per}&q=${encodeURIComponent(APP.vm.q)}`);
+  if (!r.ok) { wrap.innerHTML = `<div class="empty">${escapeHtml(r.error || 'Não foi possível carregar.')}</div>`; return; }
+  if (!r.membros.length) { wrap.innerHTML = '<div class="empty">Nenhum verificado encontrado.</div>'; $('vmInfo').textContent = ''; return; }
+  const tok = { ativo:'<span class="tag tag-ok">Ativa</span>', renovavel:'<span class="tag tag-warn">Renovável</span>', perdido:'<span class="tag tag-err">Perdida</span>' };
+  wrap.innerHTML = `<table class="table"><thead><tr><th>Usuário</th><th>Autorização</th><th>Expira</th><th>Via site</th><th>IP / dispositivo</th><th></th></tr></thead><tbody>${r.membros.map(m => `<tr>
+    <td><strong>${escapeHtml(m.nome || '—')}</strong><div class="muted"><code>${escapeHtml(m.user_id)}</code></div></td>
+    <td>${tok[m.token] || ''}</td>
+    <td>${m.expira ? escapeHtml(fmtDate(m.expira)) : '—'}</td>
+    <td>${m.via_site ? '<span class="tag tag-ok">Sim</span>' : '<span class="tag">Não</span>'}</td>
+    <td>${escapeHtml(m.ip || '—')}<div class="muted">${escapeHtml(m.dispositivo || '')}</div></td>
+    <td class="actions"><button class="btn btn-ghost btn-sm" data-vm="renovar" data-id="${escapeHtml(m.user_id)}" title="Renovar autorização"><i data-lucide="refresh-cw"></i></button><button class="btn btn-ghost btn-sm" data-vm="revogar" data-id="${escapeHtml(m.user_id)}" title="Remover dos verificados"><i data-lucide="trash-2"></i></button></td></tr>`).join('')}</tbody></table>`;
+  const pages = Math.max(Math.ceil(r.total / per), 1);
+  $('vmInfo').textContent = `Página ${APP.vm.page + 1} de ${pages} · ${fmtNumber(r.total)} verificados`;
+  $('vmPrev').disabled = APP.vm.page === 0; $('vmNext').disabled = APP.vm.page + 1 >= pages;
+  refreshIcons(wrap);
+}
+async function vmLevar() {
+  const gid = $('vmGuild').value; if (!gid) return toast('Escolha um servidor.', 'error');
+  if (!confirm('Levar todos os verificados para este servidor? Só entram as pessoas que autorizaram o aplicativo.')) return;
+  const prog = $('vmProg'), bar = $('vmBar'), txt = $('vmProgTxt');
+  APP.vm.running = true; $('vmGo').disabled = true; $('vmStop').classList.remove('hidden'); prog.classList.remove('hidden');
+  let cursor = '', added = 0, already = 0, failed = 0, done = 0, total = 0;
+  try {
+    while (APP.vm.running) {
+      const r = await api('/api/verificados/levar', { method:'POST', body:{ guild_id:gid, cursor, batch:30 } });
+      if (!r.ok) { toast(r.error || 'Falha ao levar membros.', 'error'); break; }
+      added += r.added; already += r.already; failed += r.failed; done += r.processed; cursor = r.next_cursor || cursor;
+      if (r.total != null) total = r.total;
+      bar.style.width = (total ? Math.min(100, Math.round(done / total * 100)) : 0) + '%';
+      txt.textContent = `${fmtNumber(done)}${total ? ' de ' + fmtNumber(total) : ''} processados · ${fmtNumber(added)} adicionados · ${fmtNumber(already)} já estavam · ${fmtNumber(failed)} falhas`;
+      if (r.retry_after) { txt.textContent += ` · aguardando ${r.retry_after}s (limite do Discord)`; await new Promise(res => setTimeout(res, r.retry_after * 1000)); }
+      if (r.done) { bar.style.width = '100%'; toast('Concluído: ' + fmtNumber(added) + ' adicionados.', 'ok'); break; }
+    }
+  } finally { APP.vm.running = false; $('vmGo').disabled = false; $('vmStop').classList.add('hidden'); }
+}
+
+APP.vf = { page:0, per:50, rows:[] };
+async function loadVerifs() {
+  const wrap = $('verifsTable'); if (!wrap) return;
+  if (!APP._vfBound) {
+    APP._vfBound = true;
+    $('btnVerifsRefresh').addEventListener('click', loadVerifs);
+    $('vfApply').addEventListener('click', () => { APP.vf.page = 0; loadVerifs(); });
+    $('vfPrev').addEventListener('click', () => { if (APP.vf.page > 0) { APP.vf.page--; loadVerifs(); } });
+    $('vfNext').addEventListener('click', () => { APP.vf.page++; loadVerifs(); });
+    $('btnVerifsCsv').addEventListener('click', () => {
+      const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const lines = [['quando','evento','sucesso','usuario','servidor','ip','dispositivo','detalhe'].join(',')].concat(APP.vf.rows.map(l => [l.created_at, l.event, l.success, l.user_id, l.guild_id, l.ip, vfDev(l.device), l.detail].map(esc).join(',')));
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\n')], { type:'text/csv;charset=utf-8' })); a.download = 'verificacoes.csv'; a.click(); URL.revokeObjectURL(a.href);
+    });
+  }
+  const p = new URLSearchParams({ limit:APP.vf.per, page:APP.vf.page });
+  [['event','vfEvent'],['ip','vfIp'],['user','vfUser'],['success','vfSuccess']].forEach(([k, id]) => { const v = $(id)?.value.trim(); if (v) p.set(k, v); });
+  const r = await api('/api/dev/verificacoes?' + p);
+  if (!r.ok) { wrap.innerHTML = `<div class="empty">${escapeHtml(r.error || 'Não foi possível carregar.')}</div>`; return; }
+  APP.vf.rows = r.logs;
+  if (!r.logs.length) { wrap.innerHTML = '<div class="empty">Nenhum registro encontrado.</div>'; $('vfInfo').textContent = ''; return; }
+  wrap.innerHTML = `<table class="table">${VF_HEAD}<tbody>${vfRows(r.logs)}</tbody></table>`;
+  const pages = Math.max(Math.ceil(r.total / APP.vf.per), 1);
+  $('vfInfo').textContent = `Página ${APP.vf.page + 1} de ${pages} · ${fmtNumber(r.total)} registros`;
+  $('vfPrev').disabled = APP.vf.page === 0; $('vfNext').disabled = APP.vf.page + 1 >= pages;
+  refreshIcons(wrap);
+}
+registerPage('verif-dash',          loadVerifDash);
+registerPage('verif-members',       loadVerifMembers);
+registerPage('verifs',              loadVerifs);
 
 // ═══════════════════════════════════════════════════════════
 // BIND DE MODAIS

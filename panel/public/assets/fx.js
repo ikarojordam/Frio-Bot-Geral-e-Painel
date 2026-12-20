@@ -8,14 +8,17 @@
   cv.id = 'fxAurora'; cv.setAttribute('aria-hidden', 'true');
   document.body.insertBefore(cv, document.body.firstChild);
   var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 1.5), t0 = performance.now();
-  var dots = [];
+  var dots = [], lowPower = (navigator.hardwareConcurrency || 4) <= 2 || (window.matchMedia && matchMedia('(max-width:700px)').matches);
+  var lastT = 0, frameGap = isApp || lowPower ? 1000 / 24 : 1000 / 40;   // app/aparelho fraco: menos quadros
   function size() {
     W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
     cv.style.width = W + 'px'; cv.style.height = H + 'px'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var n = Math.round(Math.min(90, W * H / 16000)); dots = [];
+    var n = Math.round(Math.min(isApp || lowPower ? 36 : 90, W * H / 16000)); dots = [];
     for (var i = 0; i < n; i++) dots.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.7 + .5, s: Math.random() * .6 + .2, p: Math.random() * 6.28 });
   }
   function frame(now) {
+    if (!reduce && now - lastT < frameGap) { requestAnimationFrame(frame); return; }
+    lastT = now;
     var t = now - t0; ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(214,240,255,1)';
     dots.forEach(function (d) {

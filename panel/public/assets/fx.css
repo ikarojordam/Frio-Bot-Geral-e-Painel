@@ -133,3 +133,44 @@ body::before{background:
 .lp-hero-grid{min-height:min(66vh,580px)}
 .lp-strip{margin-top:48px}
 @media (max-width:900px){.lp-hero{padding-top:96px}.lp-hero-grid{min-height:0}}
+
+/* desempenho: blur mais leve dentro do painel e desligado em telas pequenas */
+body.app-body .card,body.app-body .stat-card,body.app-body .chart-card{backdrop-filter:blur(8px) saturate(1.2);-webkit-backdrop-filter:blur(8px) saturate(1.2)}
+@media (max-width:700px){.card,.stat-card,.chart-card,.lp-card,.lp-tier,.lp-win{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}}
+.lp-section,.lp-preview{content-visibility:auto;contain-intrinsic-size:auto 700px}
+
+/* ── Verificados ── */
+.tag-ok{background:rgba(61,220,151,.1);border-color:rgba(61,220,151,.3);color:#6ee7b7}
+.tag-warn{background:rgba(255,200,100,.1);border-color:rgba(255,200,100,.3);color:#ffd88a}
+.tag-err{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.3);color:#ff9a9a}
+.pagination{display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 0 2px}
+.pagination button:disabled{opacity:.35;pointer-events:none}
+.vm-progress{margin-top:14px}
+.vm-bar{height:8px;border-radius:99px;background:rgba(150,200,255,.1);overflow:hidden;margin-bottom:8px}
+.vm-bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#3b9eff,#6fdcff);transition:width .3s}
+#page-verif-members .actions{white-space:nowrap;text-align:right}
+#vdCharts.charts-grid{display:grid}
+@media(max-width:900px){#vdCharts .chart-card{grid-column:1/-1!important}}
+
+/* ── Aviso OAuth2 ── */
+.oauth-note{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;padding:11px 13px;border:1px solid var(--border-2);border-radius:12px;background:rgba(111,220,255,.04);color:var(--txt-3);font-size:12px;line-height:1.5}
+.oauth-note svg{flex:none;width:15px;height:15px;margin-top:2px;color:var(--primary)}
+.oauth-note strong{color:var(--txt-2);font-weight:600}
+.oauth-note code{font-family:var(--mono);font-size:11px;color:var(--txt-2)}
+
+/* ── Mobile: formulário primeiro, intro enxuta ── */
+@media(max-width:900px){
+  .auth-shell{display:flex;flex-direction:column;gap:20px}
+  .auth-card{order:-1}
+  .auth-aside{order:1}
+  .auth-aside .auth-feats,.auth-aside .auth-note{display:none}
+  .auth-aside h2{font-size:clamp(26px,8vw,34px)}
+  .auth-pill{display:none}
+}
+@media(max-width:560px){
+  .page-head{flex-wrap:wrap;gap:10px}
+  .page-head-actions{width:100%}
+  .page-head-actions .btn{flex:1}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .filters{display:grid;grid-template-columns:1fr;gap:10px}
+}
