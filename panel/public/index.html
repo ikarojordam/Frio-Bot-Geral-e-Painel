@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#05080d">
 <title>Frio Painel — Controle total do seu bot Discord</title>
-<meta name="description" content="Painel completo para gerenciar bots Discord: tickets, apostas, lojas, streamers e automações. Seguro, rápido e profissional.">
+<meta name="description" content="Painel completo para gerenciar bots Discord: Frio Security, Frio Tickets e Frio Sallers. Seguro, rápido e profissional.">
 <meta property="og:title" content="Frio Painel">
-<meta property="og:description" content="Controle seus módulos, servidores, tickets e automações em um só lugar.">
+<meta property="og:description" content="Controle Frio Security, Frio Tickets e Frio Sallers em um só lugar.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="/assets/og.jpg">
 <meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Frio Painel">
-<meta name="twitter:description" content="Controle seus módulos, servidores, tickets e automações em um só lugar.">
+<meta name="twitter:description" content="Controle Frio Security, Frio Tickets e Frio Sallers em um só lugar.">
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon-64.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="/assets/frio.css?v=8">
 <link rel="stylesheet" href="/assets/landing.css?v=8">
 <link rel="stylesheet" href="/assets/fx.css?v=9">
+<link rel="stylesheet" href="/assets/hero.css?v=1">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.min.js" defer></script>
 </head>
@@ -58,11 +59,11 @@
 <main>
 <!-- ═══════════════ HERO ═══════════════ -->
 <section class="lp-hero" id="inicio">
-  <div class="lp-ghost" aria-hidden="true">FRIO</div>
+  <div class="lp-ghost" aria-hidden="true"><span>F</span><span>R</span><span>I</span><span>O</span></div>
   <div class="lp-wrap lp-hero-grid">
     <div class="lp-hero-copy">
-      <h1>Seu bot Discord,<br>sob controle.</h1>
-      <p class="lp-lead">Organize servidores, tickets, loja, filas e moderação em um único painel. Sem se perder entre comandos e canais.</p>
+      <h1 aria-label="Seu Bot, Seu Controle"><span aria-hidden="true">Seu Bot,</span><span aria-hidden="true">Seu Controle</span></h1>
+      <p class="lp-lead">Segurança, atendimento e vendas no seu Discord com Frio Security, Frio Tickets e Frio Sallers, tudo em um único painel.</p>
 
       <div class="lp-cta">
         <a href="/login" class="btn btn-primary btn-lg"><i data-lucide="layout-dashboard"></i>Entrar no painel</a>
@@ -70,8 +71,8 @@
       </div>
 
       <ul class="lp-checks">
-        <li><i data-lucide="check"></i>Visão geral em um só lugar</li>
-        <li><i data-lucide="check"></i>Módulos organizados</li>
+        <li><i data-lucide="check"></i>3 sistemas em um só lugar</li>
+        <li><i data-lucide="check"></i>Fácil de configurar</li>
         <li><i data-lucide="check"></i>Controle pelo navegador</li>
       </ul>
     </div>
@@ -113,11 +114,10 @@
   </div>
 
   <div class="lp-wrap">
-    <div class="lp-strip" aria-label="Principais áreas do painel">
-      <div><i data-lucide="layout-dashboard"></i><span><b>Visão geral</b><small>O que importa, de relance</small></span></div>
-      <div><i data-lucide="ticket"></i><span><b>Atendimento</b><small>Tickets e organização</small></span></div>
-      <div><i data-lucide="shopping-bag"></i><span><b>Operação</b><small>Loja, filas e módulos</small></span></div>
-      <div><i data-lucide="sliders-horizontal"></i><span><b>Configuração</b><small>Fluxos no seu ritmo</small></span></div>
+    <div class="lp-strip" aria-label="Sistemas Frio">
+      <div><i data-lucide="shield"></i><span><b>Frio Security</b><small>Proteção do seu servidor</small></span></div>
+      <div><i data-lucide="ticket"></i><span><b>Frio Tickets</b><small>Atendimento organizado</small></span></div>
+      <div><i data-lucide="shopping-bag"></i><span><b>Frio Sallers</b><small>Sua loja no Discord</small></span></div>
     </div>
   </div>
 </section>
@@ -191,18 +191,18 @@
         <p>Gerencie vários servidores Discord com permissão validada no backend.</p>
       </article>
       <article class="lp-card reveal">
+        <div class="lp-ico"><i data-lucide="shield"></i></div>
+        <h3>Frio Security</h3>
+        <p>Anti-link, anti-convite, anti-raid e blacklist para proteger o servidor.</p>
+      </article>
+      <article class="lp-card reveal">
         <div class="lp-ico"><i data-lucide="ticket"></i></div>
-        <h3>Sistema de tickets</h3>
+        <h3>Frio Tickets</h3>
         <p>Painéis personalizáveis, formulários, prioridades, avaliações e transcripts.</p>
       </article>
       <article class="lp-card reveal">
-        <div class="lp-ico"><i data-lucide="gamepad-2"></i></div>
-        <h3>Apostas &amp; mediadores</h3>
-        <p>Filas, threads automáticas, PIX por mediador, blacklist e análise de disputas.</p>
-      </article>
-      <article class="lp-card reveal">
         <div class="lp-ico"><i data-lucide="shopping-cart"></i></div>
-        <h3>Loja integrada</h3>
+        <h3>Frio Sallers</h3>
         <p>Produtos, estoque, cupons, PIX/Mercado Pago e entrega automática.</p>
       </article>
       <article class="lp-card span-2 reveal">
@@ -211,16 +211,8 @@
         <p>Toda ação registrada: quem, quando, de onde, com filtros e exportação.</p>
         <div class="lp-log" aria-hidden="true"><div><b>login</b><span>187.12.4.9</span><em>3 min</em></div><div><b>generate_keys</b><span>189.40.1.2</span><em>26 min</em></div><div class="bad"><b>login_failed</b><span>45.77.1.8</span><em>1 h</em></div></div>
       </article>
-      <article class="lp-card span-2 reveal">
-        <div class="lp-ico"><i data-lucide="radio"></i></div>
-        <h3>Streamers</h3>
-        <p>Fila dedicada, threads privadas, mediação de apostas com streamer.</p>
-      </article>
-      <article class="lp-card span-2 reveal">
-        <div class="lp-ico"><i data-lucide="shield"></i></div>
-        <h3>Moderação</h3>
-        <p>Anti-link, anti-convite, anti-raid, blacklist global e kill switch.</p>
-      </article>
+      
+      
     </div>
   </div>
 </section>
@@ -278,7 +270,7 @@
       <li class="reveal"><span class="n">01</span><h3>Crie sua conta</h3><p>Conecte o Discord, defina e-mail e senha e confirme o e-mail.</p></li>
       <li class="reveal"><span class="n">02</span><h3>Receba uma key</h3><p>Com o cargo, os servidores onde o bot está e você é dono ou administrador são liberados.</p></li>
       <li class="reveal"><span class="n">03</span><h3>Vincule servidores</h3><p>Adicione o bot nos seus servidores Discord e autorize o acesso.</p></li>
-      <li class="reveal"><span class="n">04</span><h3>Gerencie tudo</h3><p>Configure tickets, apostas, loja e módulos direto no painel.</p></li>
+      <li class="reveal"><span class="n">04</span><h3>Gerencie tudo</h3><p>Configure Security, Tickets e Sallers direto no painel.</p></li>
     </ol>
 
     <div class="lp-benefits">
@@ -299,7 +291,7 @@
       <p>O básico para você saber por onde começar.</p>
     </div>
     <div class="lp-faq-list">
-      <details><summary>O que é o Frio Painel?<i data-lucide="plus"></i></summary><p>É uma interface web para organizar e gerenciar os recursos compatíveis do Frio Bot, como servidores, tickets, loja, filas e moderação.</p></details>
+      <details><summary>O que é o Frio Painel?<i data-lucide="plus"></i></summary><p>É uma interface web para organizar e gerenciar os recursos compatíveis do Frio Bot, como Frio Security, Frio Tickets e Frio Sallers.</p></details>
       <details><summary>Como consigo acesso ao painel?<i data-lucide="plus"></i></summary><p>Crie uma conta com e-mail e senha, confirme seu e-mail e pronto: o Discord é obrigatório. A conta nasce como Membro e vira Cliente automaticamente ao receber uma key, o que libera o controle dos seus servidores.</p></details>
       <details><summary>Posso entrar com minha conta do Discord?<i data-lucide="plus"></i></summary><p>Sim. Se você já tem conta, basta clicar em “Entrar com Discord”, sem senha. Quem ainda não tem conta confirma o Discord e depois informa e-mail e senha.</p></details>
       <details><summary>Qual é a diferença entre Basic, Premium, Ultra e Unlimited?<i data-lucide="plus"></i></summary><p>São níveis de licença. Os recursos liberados para sua conta dependem da key e das permissões atribuídas. Se tiver dúvida sobre um recurso específico, confirme com o suporte antes de adquirir ou ativar uma licença.</p></details>
