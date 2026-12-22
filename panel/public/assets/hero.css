@@ -1,0 +1,81 @@
+/* Frio — hero: tamanho do cristal, animações de entrada, fundo FRIO e mobile */
+
+/* cristal: altura própria, não estoura a coluna nem cobre os cards */
+.lp-crystal{height:auto;min-width:0;align-content:center}
+.lp-crystal-svg{height:min(58vh,520px);width:auto;max-width:100%;overflow:visible;filter:none}
+.lp-strip{position:relative;z-index:2;grid-template-columns:repeat(3,1fr)}
+
+/* título (degradê em cada linha, para poder animar) */
+.lp-hero h1{background:none;filter:none;color:#fff;perspective:900px}
+.lp-hero h1 span{display:block;padding:0 .06em .08em 0;white-space:nowrap;
+  background:linear-gradient(180deg,#fff 0%,#e4eef8 35%,#8ea4ba 65%,#dfeaf5 85%,#a9bccf);
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+
+/* fundo FRIO em movimento */
+.lp-ghost{display:flex;opacity:1;background:none;-webkit-text-stroke:0;animation:frioDrift 14s ease-in-out infinite alternate}
+.lp-ghost span{display:block;color:transparent;
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(111,220,255,.025) 72%,transparent);
+  -webkit-background-clip:text;background-clip:text;
+  animation:frioLetter 1.4s cubic-bezier(.16,1,.3,1) backwards, frioWave 6s ease-in-out 1.6s infinite}
+.lp-ghost span:nth-child(2){animation-delay:.12s,2.1s}
+.lp-ghost span:nth-child(3){animation-delay:.24s,2.6s}
+.lp-ghost span:nth-child(4){animation-delay:.36s,3.1s}
+@keyframes frioDrift{from{transform:translate3d(-9%,0,0)}to{transform:translate3d(3%,-3%,0)}}
+@keyframes frioLetter{from{opacity:0;transform:translate3d(0,70%,0) rotate(12deg)}}
+@keyframes frioWave{50%{transform:translate3d(0,-7%,0)}}
+
+/* ── entrada ── (só transform/opacity) */
+.lp-nav-inner{animation:inDown 1s cubic-bezier(.16,1,.3,1) backwards}
+.lp-hero h1 span{animation:inFlip 1.2s cubic-bezier(.16,1,.3,1) .15s backwards;transform-origin:50% 100%}
+.lp-hero h1 span+span{animation-delay:.32s}
+.lp-lead{animation:inUp 1s cubic-bezier(.16,1,.3,1) .55s backwards}
+.lp-hero .lp-cta .btn{animation:inPop .9s cubic-bezier(.34,1.56,.64,1) .72s backwards}
+.lp-hero .lp-cta .btn+.btn{animation-delay:.84s}
+.lp-checks li{animation:inSide .8s cubic-bezier(.16,1,.3,1) .98s backwards}
+.lp-checks li:nth-child(2){animation-delay:1.08s}.lp-checks li:nth-child(3){animation-delay:1.18s}
+.lp-strip{animation:inUp 1s cubic-bezier(.16,1,.3,1) 1.15s backwards}
+.lp-strip>div>*{animation:inPop .8s cubic-bezier(.34,1.56,.64,1) 1.35s backwards}
+.lp-strip>div:nth-child(2)>*{animation-delay:1.47s}.lp-strip>div:nth-child(3)>*{animation-delay:1.59s}
+@keyframes inDown{from{opacity:0;transform:translate3d(0,-90px,0) scale(.9)}}
+@keyframes inUp{from{opacity:0;transform:translate3d(0,60px,0)}}
+@keyframes inFlip{from{opacity:0;transform:translate3d(0,80px,0) rotateX(-85deg)}}
+@keyframes inPop{from{opacity:0;transform:translate3d(0,30px,0) scale(.5)}}
+@keyframes inSide{from{opacity:0;transform:translate3d(-50px,0,0)}}
+
+/* o cristal se monta: corpo sobe girando e os fragmentos voam das bordas */
+.cr-main{transform-origin:200px 268px;animation:crBuild 1.6s cubic-bezier(.16,1,.3,1) .2s backwards}
+.cr-s1{animation:cr1 1.4s cubic-bezier(.16,1,.3,1) .8s backwards, crFloat 7s ease-in-out 2.2s infinite}
+.cr-s2{animation:cr2 1.4s cubic-bezier(.16,1,.3,1) .95s backwards, crFloat 8s ease-in-out 2.4s infinite reverse}
+.cr-s3{animation:cr3 1.4s cubic-bezier(.16,1,.3,1) 1.1s backwards, crFloat 6s ease-in-out 2.5s infinite}
+.lp-crystal-glow{animation:glowIn 2s ease .4s backwards}
+@keyframes crBuild{from{opacity:0;transform:translateY(140px) scale(.3) rotate(-35deg)}}
+@keyframes cr1{from{opacity:0;transform:translate(-200px,120px) rotate(-180deg)}}
+@keyframes cr2{from{opacity:0;transform:translate(200px,140px) rotate(180deg)}}
+@keyframes cr3{from{opacity:0;transform:translate(170px,-150px) rotate(220deg)}}
+@keyframes glowIn{from{opacity:0;transform:scale(.3)}}
+
+/* cartões das outras seções ao rolar */
+.reveal{transform:translateY(50px) scale(.94);transition-duration:.9s;transition-timing-function:cubic-bezier(.16,1,.3,1)}
+.reveal.in{transform:none}
+
+.lp-hero.paused *{animation-play-state:paused !important}
+
+@media (max-width:900px){
+  .lp-crystal{height:auto}
+  .lp-crystal-svg{height:min(38vh,320px);animation:none}
+  .lp-hero h1{font-size:clamp(38px,12vw,72px)}
+  .lp-strip{grid-template-columns:1fr}
+  .lp-strip>div{border-right:0 !important}
+  .lp-ghost{font-size:40vw;top:90px;bottom:auto;right:auto;left:4%}
+  /* efeitos que derrubam o navegador do celular */
+  .lp-crystal-glow,.lp-crystal-floor{filter:none}
+  .lp-nav-inner,.lp-strip,.lp-hero .btn{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  .cr-s1{animation:cr1 1.4s cubic-bezier(.16,1,.3,1) .8s backwards}
+  .cr-s2{animation:cr2 1.4s cubic-bezier(.16,1,.3,1) .95s backwards}
+  .cr-s3{animation:cr3 1.4s cubic-bezier(.16,1,.3,1) 1.1s backwards}
+  .lp-ghost span{animation:frioLetter 1.4s cubic-bezier(.16,1,.3,1) backwards}
+  .lp-ghost span:nth-child(2){animation-delay:.12s}.lp-ghost span:nth-child(3){animation-delay:.24s}.lp-ghost span:nth-child(4){animation-delay:.36s}
+}
+@media (prefers-reduced-motion:reduce){
+  .lp-hero *,.lp-nav-inner{animation:none !important}
+}
