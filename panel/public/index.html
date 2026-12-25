@@ -16,7 +16,6 @@
 <meta name="twitter:description" content="Controle Frio Security, Frio Tickets e Frio Sallers em um só lugar.">
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon-64.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="preload" href="/assets/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/bricolage-grotesque-latin-wght-normal.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/geist-latin-wght-normal.woff2" crossorigin>
 <link rel="stylesheet" href="/assets/frio.css?v=8">
@@ -25,6 +24,9 @@
 <link rel="stylesheet" href="/assets/hero.css?v=1">
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <script src="https://unpkg.com/lucide@0.454.0/dist/umd/lucide.min.js" defer></script>
+<link rel="stylesheet" href="/assets/natal.css?v=1">
+<link rel="stylesheet" href="/assets/ui.css?v=1">
+<link rel="stylesheet" href="/assets/build.css?v=1">
 </head>
 <body class="lp">
 
@@ -121,6 +123,24 @@
     </div>
   </div>
 </section>
+
+<section class="bots" aria-labelledby="botsT">
+    <div class="lp-wrap">
+      <div class="lp-head"><h2 id="botsT">Três bots, um painel.</h2><p>Role para conhecer cada um.</p></div>
+      <article class="bot-card b-sec">
+        <div><span class="bot-n">01</span><h3>Frio Security</h3><p>Protege o seu servidor.</p><ul><li><i data-lucide="check"></i>Verificação de membros</li><li><i data-lucide="check"></i>Anti-link e anti-convite</li><li><i data-lucide="check"></i>Anti-raid e blacklist</li></ul></div>
+        <div class="bot-art" aria-hidden="true"><i data-lucide="shield"></i><b></b><b></b></div>
+      </article>
+      <article class="bot-card b-tic">
+        <div><span class="bot-n">02</span><h3>Frio Tickets</h3><p>Organiza o atendimento.</p><ul><li><i data-lucide="check"></i>Painéis personalizáveis</li><li><i data-lucide="check"></i>Formulários e prioridades</li><li><i data-lucide="check"></i>Avaliações e transcripts</li></ul></div>
+        <div class="bot-art" aria-hidden="true"><i data-lucide="ticket"></i><b></b><b></b></div>
+      </article>
+      <article class="bot-card b-sal">
+        <div><span class="bot-n">03</span><h3>Frio Sallers</h3><p>Vende no seu Discord.</p><ul><li><i data-lucide="check"></i>Produtos e estoque</li><li><i data-lucide="check"></i>Cupons e PIX</li><li><i data-lucide="check"></i>Entrega automática</li></ul></div>
+        <div class="bot-art" aria-hidden="true"><i data-lucide="shopping-bag"></i><b></b><b></b></div>
+      </article>
+    </div>
+  </section>
 
 <!-- ═══════════════ PAINEL POR DENTRO ═══════════════ -->
 <section class="lp-section lp-preview" id="painel">
@@ -421,6 +441,9 @@
   }
 })();
 </script>
+<script src="/assets/natal.js?v=1" defer></script>
 <script src="/assets/fx.js?v=9" defer></script>
+<script src="/assets/build.js?v=1" defer></script>
+<script src="/assets/ui.js?v=1" defer></script>
 </body>
 </html>
