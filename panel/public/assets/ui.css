@@ -1,0 +1,84 @@
+/* Frio UI — camada única de acabamento para todas as telas */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:vtOut .25s ease both}
+::view-transition-new(root){animation:vtIn .45s cubic-bezier(.16,1,.3,1) both}
+@keyframes vtOut{to{opacity:0;transform:scale(.97)}}
+@keyframes vtIn{from{opacity:0;transform:translateY(24px)}}
+::selection{background:rgba(111,220,255,.35)}
+*{scrollbar-color:rgba(130,190,255,.3) transparent}
+
+/* botões */
+.btn{position:relative;overflow:hidden;isolation:isolate;transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s,filter .2s,background .2s,border-color .2s}
+.btn:hover:not(:disabled){transform:translateY(-2px)}
+.btn:active:not(:disabled){transform:scale(.95)}
+.btn::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.28),transparent 70%);transform:translateX(-120%);transition:transform .6s}
+.btn:hover::before{transform:translateX(120%)}
+.btn svg{transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.btn:hover svg:not(.spin){transform:scale(1.2) rotate(-6deg)}
+.topbar-btn:hover svg{animation:wiggle .6s ease}
+@keyframes wiggle{20%{transform:rotate(16deg)}45%{transform:rotate(-12deg)}70%{transform:rotate(7deg)}}
+
+/* campos */
+.input-wrap{transition:box-shadow .3s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+.input-wrap:focus-within{transform:translateY(-2px);box-shadow:0 0 0 3px rgba(111,220,255,.18),0 10px 30px rgba(111,220,255,.14)}
+.input-wrap svg{transition:color .3s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+.input-wrap:focus-within>svg{color:#6fdcff;transform:scale(1.2)}
+select.input,input.input,textarea.input{transition:box-shadow .3s,border-color .3s}
+input[type=checkbox],input[type=radio]{transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+input[type=checkbox]:checked,input[type=radio]:checked{transform:scale(1.2)}
+
+/* listas, tabelas, cartões */
+.list-item,.activity-item,.notif-item,.server-card,.legal-section,.lp-faq details{transition:transform .25s cubic-bezier(.34,1.56,.64,1),border-color .2s,background .2s}
+.list-item:hover,.activity-item:hover,.notif-item:hover{transform:translateX(6px)}
+.table-wrap tbody tr{transition:background .2s,box-shadow .2s}
+.table-wrap tbody tr:hover{box-shadow:inset 3px 0 0 #6fdcff}
+.lp-faq details[open]>p{animation:uiUp .45s cubic-bezier(.16,1,.3,1)}
+.lp-faq summary svg{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.lp-faq details[open] summary svg{transform:rotate(135deg)}
+
+/* janelas, avisos, busca */
+.modal.active .modal-box,.cmdk.active>*:not(.cmdk-backdrop):not(.modal-backdrop){animation:uiPop .45s cubic-bezier(.34,1.4,.64,1) backwards}
+.drawer.active .list-item{animation:uiSide .5s cubic-bezier(.16,1,.3,1) backwards}
+.toast{animation:uiPop .45s cubic-bezier(.34,1.56,.64,1) backwards}
+.badge-dot:not(.hidden){animation:beat 1.8s ease-in-out infinite}
+.status-dot.online{animation:beat 1.8s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.3)}}
+.empty-icon,.modal-icon-big{animation:float 3.5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-9px)}}
+/* carregando: brilho passando */
+.empty-sm{position:relative;overflow:hidden}
+.empty-sm::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(111,220,255,.1),transparent 70%);transform:translateX(-100%);animation:sweep 1.8s infinite;pointer-events:none}
+@keyframes sweep{to{transform:translateX(100%)}}
+.boot-card{animation:uiPop .7s cubic-bezier(.34,1.4,.64,1) backwards}
+
+/* login, cadastro, senha, confirmação, verificação, 404 */
+.auth-card,.auth-form-card,.vf-card{animation:cardIn .9s cubic-bezier(.16,1,.3,1) backwards}
+@keyframes cardIn{from{opacity:0;transform:perspective(900px) translateY(60px) rotateX(-22deg) scale(.92)}}
+.auth-card h1,.auth-form-card h1{animation:uiUp .8s cubic-bezier(.16,1,.3,1) .15s backwards}
+.auth-card img,.auth-brand img,.vf-brand img{animation:float 4s ease-in-out infinite}
+.vf-ok{animation:uiPop .8s cubic-bezier(.34,1.56,.64,1) backwards}
+.nf h1,.nf-code{animation:float 4s ease-in-out infinite}
+
+/* títulos */
+.page-head h1>svg{animation:spinIn .8s cubic-bezier(.34,1.56,.64,1) backwards}
+@keyframes spinIn{from{transform:rotate(-180deg) scale(0)}}
+@keyframes uiUp{from{opacity:0;transform:translateY(26px)}}
+@keyframes uiPop{from{opacity:0;transform:translateY(20px) scale(.85)}}
+@keyframes uiSide{from{opacity:0;transform:translateX(40px)}}
+
+/* desempenho */
+.aurora,body>.orb,.orb{display:none !important}            /* manchas desfocadas: caras e quase invisíveis */
+.legal-section{content-visibility:auto;contain-intrinsic-size:auto 300px}
+@media (max-width:900px){
+  *{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  .auth-card,.auth-form-card,.vf-card,.legal-top,.lp-nav-inner{background-color:rgba(9,15,24,.94) !important}
+}
+html.off *,html.off *::before,html.off *::after{animation-play-state:paused !important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important}::view-transition-old(root),::view-transition-new(root){animation:none}}
+
+/* confirmação e nova senha: cartão centralizado, sem colar no topo */
+.auth-page.active{min-height:78vh;display:grid;align-content:center;justify-content:center;padding:44px 16px 24px}
+.auth-page.active .auth-wrapper{width:min(440px,calc(100vw - 32px))}
+.auth-page.active .auth-form-card{padding:28px 22px}
+.auth-page.active input[type=email]{width:100%;max-width:300px;padding:11px 14px;border-radius:12px;border:1px solid rgba(160,200,255,.2);background:rgba(255,255,255,.05);color:var(--txt-1)}
+.nf .btn{overflow:hidden !important;display:inline-flex}

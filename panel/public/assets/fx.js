@@ -10,7 +10,7 @@
   var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 1.5), t0 = performance.now();
   var dots = [], lowPower = (navigator.hardwareConcurrency || 4) <= 2 || (window.matchMedia && matchMedia('(max-width:700px)').matches);
   var lastT = 0, frameGap = isApp || lowPower ? 1000 / 24 : 1000 / 40;   // app/aparelho fraco: menos quadros
-  var raf = 0, still = reduce || lowPower;            // celular: neve parada, sem loop
+  var raf = 0, still = reduce || lowPower || document.documentElement.classList.contains('natal');            // celular: neve parada, sem loop
   function play() { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }  // nunca mais de um loop
   function size() {
     if (innerWidth === W && (lowPower || innerHeight === H)) return;  // barra do navegador não recria o canvas

@@ -1,0 +1,77 @@
+/* Frio Painel — nova interface interna */
+:root{--sidebar-w:268px;--topbar-h:66px;--p-surface:linear-gradient(160deg,rgba(30,44,66,.62),rgba(11,17,28,.78));--p-line:rgba(160,200,255,.13);--p-accent:#6fdcff}
+:root[data-theme="light"]{--p-surface:linear-gradient(160deg,#fff,#f5f8fd);--p-line:rgba(30,60,100,.13);--p-accent:#1677b8}
+.natal{--p-accent:#ff5a67}
+#appShell .frio-signature-strip,.aurora{display:none}
+
+#appShell .topbar{top:10px;left:12px;right:12px;width:auto;height:56px;border-radius:18px;border:1px solid var(--p-line) !important;background:var(--p-surface) !important;animation:pDown .7s cubic-bezier(.16,1,.3,1) backwards}
+#appShell .sidebar{top:76px;left:12px;bottom:12px;height:auto;width:calc(var(--sidebar-w) - 20px);border-radius:22px;border:1px solid var(--p-line) !important;background:var(--p-surface) !important}
+#appShell .nav-link{position:relative;border-radius:13px !important;padding:8px !important;gap:11px}
+#appShell .nav-link>i,#appShell .nav-link>svg{box-sizing:content-box;width:16px;height:16px;padding:7px;border-radius:10px;background:rgba(150,190,255,.08);opacity:1;transition:transform .3s cubic-bezier(.34,1.56,.64,1),background .2s}
+#appShell .nav-link:hover>svg{transform:scale(1.15) rotate(-8deg)}
+#appShell .nav-link.active{background:linear-gradient(100deg,color-mix(in srgb,var(--p-accent) 24%,transparent),transparent) !important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--p-accent) 35%,transparent) !important}
+#appShell .nav-link.active>svg{background:var(--p-accent);color:#06121c}
+#appShell .app-main-inner{padding-top:8px}
+#appShell .page-head h1{font-size:30px}
+#appShell .page-head h1>svg{box-sizing:content-box;width:22px;height:22px;padding:11px;border-radius:15px;background:color-mix(in srgb,var(--p-accent) 17%,transparent);color:var(--p-accent)}
+
+#appShell .card,#appShell .chart-card,#appShell .table-wrap,#appShell .server-card{border-radius:22px !important;border:1px solid var(--p-line) !important;background:var(--p-surface) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+#appShell .list-item,#appShell .activity-item{border-radius:15px}
+#appShell .stats-grid{gap:14px}
+#appShell .stat-card{border-radius:22px !important;padding:18px;min-height:118px;overflow:hidden;background:radial-gradient(120% 100% at 100% 0,color-mix(in srgb,var(--sc,#6fdcff) 24%,transparent),transparent 60%),var(--p-surface) !important;backdrop-filter:none !important}
+#appShell .stat-value{font-family:var(--font-display);font-size:34px}
+#appShell .stat-icon{width:42px;height:42px;border-radius:14px}
+#appShell .quick-actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+#appShell .quick-action{flex-direction:column;align-items:flex-start;gap:10px;padding:15px;border-radius:18px;transition:transform .25s cubic-bezier(.34,1.56,.64,1),border-color .2s}
+#appShell .quick-action:hover{transform:translateY(-5px);border-color:var(--p-accent)}
+#appShell .quick-action svg{width:22px;height:22px;color:var(--p-accent)}
+.modal-box{border-radius:26px !important}
+.modal.active .modal-box{animation:pPop .45s cubic-bezier(.34,1.4,.64,1) backwards}
+
+/* banner e atalhos dos sistemas */
+.p-hero{position:relative;overflow:hidden;border-radius:28px;padding:28px;margin-bottom:16px;border:1px solid var(--p-line);background:radial-gradient(70% 140% at 100% 0,rgba(111,220,255,.3),transparent 60%),linear-gradient(120deg,#0e2036,#0a1120);color:#fff}
+.natal .p-hero{background:radial-gradient(60% 130% at 100% 0,rgba(31,174,108,.45),transparent 60%),linear-gradient(120deg,#8c1426,#3c0d1c 60%,#0d231c)}
+.p-hero h2{font-family:var(--font-display);font-size:clamp(24px,3.4vw,38px);letter-spacing:-.04em;margin:0;color:#fff}
+.p-hero p{margin:6px 0 0;color:rgba(255,255,255,.75);max-width:520px}
+.p-hero .deco{position:absolute;right:26px;bottom:-8px;width:130px;pointer-events:none;animation:pBob 5s ease-in-out infinite}
+.sys-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px;max-width:780px}
+.sys-tile{position:relative;overflow:hidden;display:flex;gap:12px;align-items:center;text-align:left;padding:14px;border-radius:18px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.09);color:#fff;cursor:pointer;transition:transform .2s}
+.sys-tile svg{width:22px;height:22px;flex:none;color:#ffe9ab}
+.sys-tile b{display:block;font-family:var(--font-display);font-size:15px}.sys-tile small{color:rgba(255,255,255,.65);font-size:11.5px}
+.tabbar{display:none}
+
+/* entradas */
+#appShell .page.active>*{animation:pUp .7s cubic-bezier(.16,1,.3,1) backwards}
+#appShell .page.active>:nth-child(2){animation-delay:.07s}#appShell .page.active>:nth-child(3){animation-delay:.14s}#appShell .page.active>:nth-child(4){animation-delay:.21s}#appShell .page.active>:nth-child(n+5){animation-delay:.28s}
+#appShell .stat-card,#appShell .server-card,#appShell .quick-action,.sys-tile{animation:pPop .65s cubic-bezier(.34,1.4,.64,1) backwards}
+#appShell .stats-grid>:nth-child(2),#appShell .servers-grid>:nth-child(2),.sys-tile:nth-child(2){animation-delay:.08s}
+#appShell .stats-grid>:nth-child(3),#appShell .servers-grid>:nth-child(3),.sys-tile:nth-child(3){animation-delay:.16s}
+#appShell .stats-grid>:nth-child(n+4),#appShell .servers-grid>:nth-child(n+4){animation-delay:.24s}
+#appShell .sidebar nav>a{animation:pSide .6s cubic-bezier(.16,1,.3,1) backwards}
+#appShell .sidebar nav>a:nth-of-type(2){animation-delay:.05s}#appShell .sidebar nav>a:nth-of-type(3){animation-delay:.1s}#appShell .sidebar nav>a:nth-of-type(4){animation-delay:.15s}#appShell .sidebar nav>a:nth-of-type(n+5){animation-delay:.2s}
+@keyframes pUp{from{opacity:0;transform:translateY(36px)}}
+@keyframes pDown{from{opacity:0;transform:translateY(-70px)}}
+@keyframes pPop{from{opacity:0;transform:translateY(24px) scale(.82)}}
+@keyframes pSide{from{opacity:0;transform:translateX(-34px)}}
+@keyframes pBob{50%{transform:translateY(-10px) rotate(3deg)}}
+
+@media (max-width:1024px){
+  #appShell .sidebar{left:8px;top:74px;bottom:82px;transform:translateX(-112%)}
+  #appShell .sidebar.open{transform:none}
+  #appShell .app-main{padding-bottom:90px}
+  .tabbar{position:fixed !important;display:grid;grid-template-columns:repeat(4,1fr);left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:60 !important;padding:7px;border-radius:22px;border:1px solid var(--p-line);background:#0c1422;animation:pUp .7s .2s cubic-bezier(.16,1,.3,1) backwards}
+  :root[data-theme="light"] .tabbar{background:#fff}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;border-radius:15px;border:0;background:none;color:var(--txt-3);font-size:10.5px}
+  .tab svg{width:20px;height:20px}
+  .tab.on{background:color-mix(in srgb,var(--p-accent) 20%,transparent);color:var(--p-accent)}
+}
+@media (max-width:640px){.p-hero{padding:20px}.p-hero .deco{width:72px;right:10px;bottom:auto;top:8px;opacity:.7}.p-hero h2{padding-right:60px}.sys-grid{grid-template-columns:1fr;gap:8px}#appShell .topbar{left:8px;right:8px}}
+@media (prefers-reduced-motion:reduce){#appShell *,.tabbar{animation:none !important}}
+
+#appShell .topbar-brand .xm-logo{display:inline-flex !important}
+.natal #appShell .topbar{top:20px}
+.natal #appShell .sidebar{top:86px}
+.natal #appShell .app-main{padding-top:calc(var(--topbar-h) + 10px)}
+@media (max-width:720px){#appShell .user-chip>svg{display:none}}
+#appShell .topbar-brand .xm-hat{display:block !important}
+@media (max-width:640px){.natal .p-hero p{padding-right:56px}}

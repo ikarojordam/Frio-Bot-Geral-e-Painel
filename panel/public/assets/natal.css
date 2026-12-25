@@ -1,0 +1,45 @@
+.fx-progress{position:fixed;left:0;top:0;width:100%;height:3px;z-index:9999;transform:scaleX(0);transform-origin:0 50%;pointer-events:none;background:linear-gradient(90deg,#6fdcff,#9b8cff)}
+.natal .fx-progress{background:linear-gradient(90deg,#e0283c,#ffd76a,#1fae6c)}
+.fx-spark{position:fixed;z-index:9999;pointer-events:none;font-style:normal;font-size:14px;color:#6fdcff;animation:spark .7s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--x),var(--y)) rotate(180deg) scale(.2);opacity:0}}
+.fx-marquee{overflow:hidden;padding:18px 0;border-block:1px solid rgba(255,255,255,.1);background:rgba(111,220,255,.04);position:relative;z-index:2}
+.natal .fx-marquee{background:linear-gradient(90deg,rgba(224,40,60,.22),rgba(31,174,108,.18),rgba(224,40,60,.22))}
+.fx-marquee>div{display:flex;align-items:center;gap:34px;width:max-content;animation:marq 34s linear infinite;font-family:var(--font-display);font-size:clamp(22px,3vw,34px);font-weight:700;color:#e8f4ff;white-space:nowrap}
+.fx-marquee b::before{content:'✦';color:#ffd76a;font-size:.7em}
+@keyframes marq{to{transform:translateX(-50%)}}
+.reveal.from-left:not(.in){transform:translateX(-70px) rotate(-3deg)}
+.reveal.from-right:not(.in){transform:translateX(70px) rotate(3deg)}
+.reveal.from-zoom:not(.in){transform:scale(.7)}
+.lp-section{overflow-x:clip}
+.lp-hero .btn-primary{position:relative;overflow:hidden}
+.lp-hero .btn-primary::after,.sys-tile::after{content:'';position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:translateX(-150%) skewX(-18deg);animation:shine 3.6s ease-in-out 2s infinite;pointer-events:none}
+@keyframes shine{40%,100%{transform:translateX(380%) skewX(-18deg)}}
+
+/* ── Natal ── */
+.natal{--primary-xm:#ff4d5e}
+.xm-snow{position:fixed !important;inset:0;width:100%;height:100%;pointer-events:none;z-index:900 !important}
+.natal #fxAurora{display:none}
+.xm-lights{position:fixed !important;left:0;right:0;top:0;height:18px;display:flex;justify-content:space-around;pointer-events:none;z-index:1000 !important;border-top:2px solid #1d5b42}
+.xm-lights i{width:9px;height:14px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c,#ff4d5e);box-shadow:0 0 12px 3px var(--c,#ff4d5e);animation:blink 2s ease-in-out infinite}
+.xm-lights i:nth-child(4n+2){--c:#ffd76a}.xm-lights i:nth-child(4n+3){--c:#3be08f}.xm-lights i:nth-child(4n){--c:#6fdcff}
+@keyframes blink{50%{opacity:.25}}
+.xm-logo{position:relative;display:inline-flex}
+.xm-hat{position:absolute;width:74%;top:-38%;left:38%;transform:rotate(14deg);pointer-events:none}
+.xm-hat svg{display:block;width:100%;height:auto}
+.xm-badge{display:inline-block;margin:0 0 4px;padding:7px 14px;border-radius:99px;border:1px solid rgba(255,215,106,.5);background:linear-gradient(90deg,rgba(224,40,60,.35),rgba(31,174,108,.3));color:#ffe9ab;font-size:12.5px;font-weight:600;animation:inPop .9s cubic-bezier(.34,1.56,.64,1) .1s backwards}
+.natal .lp-hero::before{background:radial-gradient(45% 50% at 85% 25%,rgba(224,40,60,.2),transparent 70%),radial-gradient(45% 50% at 10% 80%,rgba(31,174,108,.18),transparent 70%),radial-gradient(40% 45% at 60% 0%,rgba(255,215,106,.1),transparent 70%)}
+.natal .lp-hero h1 span+span{background-image:linear-gradient(100deg,#ff5a67 0%,#ff8d7a 25%,#ffe9ab 45%,#ffd76a 55%,#ff5a67 80%,#ff5a67);background-size:220% 100%;animation:inFlip 1.2s cubic-bezier(.16,1,.3,1) .32s backwards,gold 5s linear 1.6s infinite}
+@keyframes gold{to{background-position:-220% 0}}
+.natal .btn-primary{background:linear-gradient(180deg,#ff6a76,#c81e34) !important;color:#fff !important;border-color:rgba(255,215,106,.55) !important;box-shadow:0 8px 28px rgba(224,40,60,.4) !important}
+.xm-star{transform-origin:200px -6px;animation:starIn 1.2s cubic-bezier(.34,1.56,.64,1) 1.5s backwards,twinkle 2.4s ease-in-out 2.8s infinite}
+@keyframes starIn{from{opacity:0;transform:translateY(-200px) rotate(360deg) scale(2.5)}}
+@keyframes twinkle{50%{transform:scale(1.18) rotate(10deg)}}
+.xm-ball{animation:starIn 1.2s cubic-bezier(.16,1,.3,1) 1.2s backwards,swing 3.6s ease-in-out 2.4s infinite;transform-box:fill-box;transform-origin:50% 0}
+.xm-ball.b1{animation-delay:1.35s,2.9s}.xm-ball.b2{animation-delay:1.5s,3.3s}.xm-ball.b3{animation-delay:1.65s,2.6s}
+@keyframes swing{0%,100%{transform:rotate(9deg)}50%{transform:rotate(-9deg)}}
+.xm-sleigh{position:absolute;top:86px;left:0;width:200px;color:#ffe9ab;opacity:0;pointer-events:none;z-index:2;animation:fly 16s linear 2.5s infinite}
+@keyframes fly{0%{transform:translate(-220px,50px) rotate(-4deg);opacity:.85}30%{transform:translate(50vw,-14px)}55%{transform:translate(calc(100vw + 40px),24px) rotate(4deg);opacity:.85}56%,100%{opacity:0;transform:translate(-220px,50px)}}
+.lp-hero.paused .xm-sleigh{animation-play-state:paused}
+@media (max-width:900px){.xm-ball{animation:starIn 1.2s cubic-bezier(.16,1,.3,1) 1.2s backwards}.xm-sleigh{width:130px}.lp-hero-copy .xm-badge{margin-top:8px}}
+@media (prefers-reduced-motion:reduce){.xm-lights i,.fx-marquee>div,.xm-star,.xm-ball,.lp-hero .btn-primary::after,.sys-tile::after{animation:none !important}.xm-sleigh{display:none}}
+.natal .lp-nav{padding-top:10px}
