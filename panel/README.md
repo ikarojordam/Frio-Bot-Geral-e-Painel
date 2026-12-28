@@ -408,3 +408,32 @@ Rode `sql/00-TUDO.sql` no SQL Editor do Supabase (ou os arquivos 01→04 em orde
 
 ## Categoria "Verificados" (dev/admin)
 Menu **Verificados**: *Visão geral* (totais, gráfico de 14 dias, servidores, atividade), *Membros verificados* (busca, renovar/remover autorização, "Levar todos" para um servidor sem limite, em lotes) e *Logs de verificação* (filtros, paginação, CSV). Ao entrar com o Discord a pessoa autoriza o escopo `guilds.join`; os tokens ficam só no servidor (nunca vão ao navegador).
+
+## Frio Academy (`/academy`)
+
+Plataforma de cursos dentro do mesmo projeto. O painel continua abrindo em `/`.
+
+| Endereço | O que é |
+| --- | --- |
+| `/academy` | Página pública |
+| `/academy/entrar` | Login em duas etapas (Discord, depois e-mail e senha) |
+| `/academy/app` | Área do aluno e administração |
+| `/academy/conquista/<código>` | Validação pública da Conquista Digital |
+
+### Como ligar
+
+1. No Supabase, abra **SQL Editor**, cole todo o `sql/academy.sql` e rode. Pode rodar de novo sem perder dados. Ele cria as tabelas `academy_*` e os buckets `academy` (privado) e `academy-public` (capas).
+2. Publique o projeto. Não há variável de ambiente nova e o redirect do Discord é o mesmo do painel.
+3. Entre em `/academy/entrar` com a conta DEV do painel. As telas de administração aparecem no menu.
+
+### Permissões
+
+- **DEV** (o mesmo do painel): controle total.
+- **ADMIN da Academy**: só o que o DEV liberar em Gerenciar alunos → abrir a pessoa → Permissões de ADMIN.
+- Suspensão e bloqueio valem só na Academy; o painel não é afetado.
+
+### Limites
+
+- O tamanho máximo de cada vídeo é o do seu plano no Supabase Storage (no plano grátis, 50 MB). Também dá para usar um link `https` direto de um `.mp4` ou `.webm`.
+- As Keys aparecem completas só no momento da criação; o banco guarda apenas o código embaralhado (hash).
+- Código: servidor em `academy/`, telas em `public/academy-*.html` e `public/assets/academy/`.

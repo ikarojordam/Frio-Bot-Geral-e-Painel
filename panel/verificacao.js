@@ -117,7 +117,7 @@ module.exports = function mountVerificacao(app, d) {
       if (info.expired && row.status !== 'verified') return res.json({ ...base, step: 'erro', message: 'Este link expirou. Volte ao Discord e clique em Verificar de novo.' });
 
       if (row.status === 'new') {
-        if (!d.oauthReady()) return res.json({ ...base, step: 'erro', message: 'O login com Discord não está configurado neste painel.' });
+        if (!d.oauthReady()) return res.json({ ...base, step: 'erro', message: 'A verificação está indisponível no momento. Avise a equipe do servidor.' });
         if (req.body?.device && !row.device) {
           await setStatus(info.nonce, { device: deviceInfo(req, req.body.device), ip: clientIp(req) });
           await vlog(row, 'abriu', true, null, req, deviceInfo(req, req.body.device));
@@ -127,7 +127,7 @@ module.exports = function mountVerificacao(app, d) {
         dcStartCookie(res, nonce);
         return res.json({ ...base, step: 'oauth', url: dcAuthorizeUrl(state, 'identify guilds.join') });
       }
-      if (row.status === 'oauth_ok') return res.json({ ...base, step: 'aguardando_bot', message: 'Confirmando você com o bot…' });
+      if (row.status === 'oauth_ok') return res.json({ ...base, step: 'aguardando_bot', message: 'Confirmando sua conta…' });
       if (row.status === 'allowed') return res.json({ ...base, step: 'captcha', name: row.discord_name || null });
       if (row.status === 'verified') return res.json({ ...base, step: 'aguardando_cargo', message: 'Liberando seu acesso…' });
       if (row.status === 'error') return res.json({ ...base, step: 'erro', message: row.error || 'A verificação falhou.', retry: row.retry === true });
@@ -268,7 +268,7 @@ module.exports = function mountVerificacao(app, d) {
         const { data: row } = await supaAdmin.from('site_verifications').select('*').eq('nonce', job.nonce).maybeSingle();
         if (row) {
           if (failed) {
-            await setStatus(job.nonce, { status: 'error', error: String(error || 'O bot não conseguiu concluir.').slice(0, 300), retry: job.stage === 'oauth' });
+            await setStatus(job.nonce, { status: 'error', error: 'Não foi possível liberar seu acesso. Tente novamente ou avise a equipe do servidor.', retry: job.stage === 'oauth' });
             await vlog(row, 'bot_erro', false, `${job.stage}: ${error || ''}`, { headers: {}, ip: row.ip, socket: {} }, row.device);
           } else if (job.stage === 'oauth' && stage === 'allowed') {
             await setStatus(job.nonce, { status: 'allowed' });
@@ -323,7 +323,7 @@ module.exports = function mountVerificacao(app, d) {
         top_servidores: top.map(([id, n]) => ({ guild_id: id, nome: names[id] || id, total: n })),
         recentes: recent.data || [],
       });
-    } catch (e) { console.error('[VERIFICADOS resumo]', e); return res.status(500).json({ ok: false, error: 'Rode o SQL supabase-verificacao.sql no Supabase.' }); }
+    } catch (e) { console.error('[VERIFICADOS resumo]', e); return res.status(500).json({ ok: false, error: 'Não foi possível carregar os dados de verificação.' }); }
   });
 
   app.get('/api/verificados/membros', requireAdmin, async (req, res) => {
@@ -406,7 +406,7 @@ module.exports = function mountVerificacao(app, d) {
       const gid = String(req.body?.guild_id || '');
       if (!SNOWFLAKE.test(gid)) return res.status(400).json({ ok: false, error: 'Servidor inválido.' });
       if (!(await canAccessGuild(req, gid))) return res.status(403).json({ ok: false, error: 'Sem acesso a esse servidor.' });
-      if (!discordToken) return res.status(500).json({ ok: false, error: 'DISCORD_TOKEN do bot não configurado no painel.' });
+      if (!discordToken) return res.status(500).json({ ok: false, error: 'Este recurso está indisponível no momento.' });
       const cursor = SNOWFLAKE.test(String(req.body?.cursor || '')) ? String(req.body.cursor) : '';
       const batch = Math.min(Math.max(parseInt(req.body?.batch, 10) || 30, 1), 40);
       let qy = supaAdmin.from('verifications').select('user_id, access_token, expires_at', { count: cursor ? undefined : 'exact' }).order('user_id', { ascending: true }).limit(batch);
@@ -447,7 +447,7 @@ module.exports = function mountVerificacao(app, d) {
       if (/^[0-9a-fA-F:.]{3,45}$/.test(String(req.query.ip || ''))) q = q.eq('ip', String(req.query.ip));
       if (req.query.success === 'true' || req.query.success === 'false') q = q.eq('success', req.query.success === 'true');
       const { data, error, count } = await q;
-      if (error) return res.status(500).json({ ok: false, error: 'Rode o SQL supabase-verificacao.sql no Supabase.' });
+      if (error) return res.status(500).json({ ok: false, error: 'Não foi possível carregar os dados de verificação.' });
       res.json({ ok: true, logs: data || [], total: count || 0, page, limit });
     } catch (e) { return res.status(500).json({ ok: false, error: 'Erro interno.' }); }
   });

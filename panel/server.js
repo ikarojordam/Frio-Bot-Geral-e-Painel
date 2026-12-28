@@ -60,8 +60,8 @@ if (MISSING_ENV.length) {
 // Aviso amigável quando faltam variáveis de ambiente (Vercel)
 if (MISSING_ENV.length) {
   app.use((req, res) => {
-    const list = MISSING_ENV.map(v => `<li><code>${v}</code></li>`).join('');
-    res.status(500).type('html').send(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Configuração incompleta</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#05080d;color:#b4c3d6;font-family:system-ui,sans-serif;padding:24px"><main style="max-width:520px"><h1 style="color:#eef5fd;font-size:26px;margin:0 0 10px">Configuração incompleta</h1><p>Faltam variáveis de ambiente neste deploy:</p><ul style="line-height:1.9">${list}</ul><p>Adicione em <b>Vercel → Settings → Environment Variables</b> e faça um novo <b>Redeploy</b>.</p></main></body></html>`);
+    console.error('[CONFIG] variáveis ausentes:', MISSING_ENV.join(', '));   // detalhe só no log da Vercel
+    res.status(503).type('html').send('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Em manutenção</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#05080d;color:#b4c3d6;font-family:system-ui,sans-serif;text-align:center;padding:24px"><main><h1 style="color:#eef5fd">Voltamos já</h1><p>O painel está indisponível no momento.</p></main></body></html>');
   });
 }
 if (!PANEL_API_TOKEN || PANEL_API_TOKEN.length < 24) console.warn('[SECURITY] PANEL_API_TOKEN curto/ausente');
@@ -896,16 +896,16 @@ function dcStartCookie(res, nonce) {
 
 // Início: botão "Entrar com Discord"
 app.get('/auth/discord', rateLimit(20, 10 * 60 * 1000), (req, res) => {
-  if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) return res.redirect('/login?discord=indisponivel');
+  if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) return res.redirect(`${req.query.next === 'academy' ? '/academy/entrar' : '/login'}?discord=indisponivel`);
   const nonce = crypto.randomBytes(16).toString('hex');
-  const state = dcSign({ n: nonce, t: Date.now(), m: 'login', r: req.query.remember === '1' ? 1 : 0 });
+  const state = dcSign({ n: nonce, t: Date.now(), m: 'login', r: req.query.remember === '1' ? 1 : 0, a: req.query.next === 'academy' ? 1 : 0 });
   dcStartCookie(res, nonce);
   res.redirect(dcAuthorizeUrl(state));
 });
 
 // Início: vincular Discord a uma conta que já está logada (Conta & Sessões)
 app.post('/api/me/discord/link-start', requireAuth, csrfProtect, rateLimit(10, 10 * 60 * 1000), (req, res) => {
-  if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) return res.status(500).json({ ok: false, error: 'Login com Discord não configurado.' });
+  if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) return res.status(500).json({ ok: false, error: 'Este recurso está indisponível no momento.' });
   const nonce = crypto.randomBytes(16).toString('hex');
   const state = dcSign({ n: nonce, t: Date.now(), m: 'link', u: req.user.id });
   dcStartCookie(res, nonce);
@@ -914,13 +914,15 @@ app.post('/api/me/discord/link-start', requireAuth, csrfProtect, rateLimit(10, 1
 
 // Retorno do Discord
 app.get('/auth/discord/callback', rateLimit(30, 15 * 60 * 1000), async (req, res) => {
-  const fail = (code, to = '/login') => res.redirect(`${to}?discord=${code}`);
+  let loginPage = '/login'; // quem começou pela Academy volta para a Academy
+  const fail = (code, to = loginPage) => res.redirect(`${to}?discord=${code}`);
   try {
     const { code, state, error } = req.query;
     const nonce = req.cookies?.[DC_STATE_COOKIE];
     res.clearCookie(DC_STATE_COOKIE, { path: '/auth/discord' });
-    if (error) return fail('negado');
     const st = dcRead(String(state || ''), 10 * 60 * 1000);
+    if (st?.m === 'login' && st.a) loginPage = '/academy/entrar';
+    if (error) return fail('negado');
     if (!st || !nonce || st.n !== nonce) return fail('estado');
     if (typeof code !== 'string' || !code || code.length > 256) return fail('codigo');
     if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) return fail('indisponivel');
@@ -979,7 +981,7 @@ app.get('/auth/discord/callback', rateLimit(30, 15 * 60 * 1000), async (req, res
     res.cookie(DC_REG_COOKIE, dcSign({
       t: Date.now(), id: du.id, u: String(du.global_name || du.username || '').slice(0, 60), a: du.avatar || null,
     }), { httpOnly: true, secure: IS_PROD, sameSite: 'lax', maxAge: 20 * 60 * 1000, path: '/' });
-    return res.redirect('/login?discord=ok');
+    return res.redirect(`${loginPage}?discord=ok`);
   } catch (e) { console.error('[DISCORD-CALLBACK]', e); return fail('erro'); }
 });
 
@@ -1124,7 +1126,7 @@ app.post('/api/auth/register', rateLimit(5, 60 * 60 * 1000), async (req, res) =>
     if (dbErr) {
       await supaAdmin.auth.admin.deleteUser(signupData.user.id).catch(() => {});
       if (/null value|not-null/i.test(dbErr.message || '') && !discordIdClean) {
-        return res.status(500).json({ ok: false, error: 'O banco ainda exige ID do Discord. Rode: ALTER TABLE panel_admins ALTER COLUMN discord_id DROP NOT NULL;' });
+        return res.status(500).json({ ok: false, error: 'Não foi possível criar a conta agora.' });
       }
       return res.status(500).json({ ok: false, error: dbErr.message });
     }
@@ -1922,8 +1924,8 @@ app.post('/api/me/servers/:guildId/store/loyalty/adjust',requireAuth,csrfProtect
 app.post('/api/me/servers/:guildId/take-members', requireAdmin, csrfProtect, rateLimit(5, 60 * 60 * 1000), async (req, res) => {
   try {
     if (!(await canAccessGuild(req, req.params.guildId))) return res.status(403).json({ ok: false, error: 'Sem acesso' });
-    if (!DISCORD_TOKEN) return res.status(500).json({ ok: false, error: 'DISCORD_TOKEN não configurado' });
-    if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) return res.status(500).json({ ok: false, error: 'OAuth não configurado' });
+    if (!DISCORD_TOKEN) return res.status(500).json({ ok: false, error: 'Este recurso está indisponível no momento.' });
+    if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) return res.status(500).json({ ok: false, error: 'Este recurso está indisponível no momento.' });
 
     const limit = Math.min(Number(req.body?.limit) || 20, 50);
     const gid = req.params.guildId;
@@ -2030,7 +2032,7 @@ app.get('/api/dev/servers/:guildId/full', requireDev, async (req, res) => {
 
 app.post('/api/dev/servers/:guildId/leave', requireDev, csrfProtect, async (req, res) => {
   try {
-    if (!DISCORD_TOKEN) return res.status(500).json({ ok: false, error: 'DISCORD_TOKEN não configurado' });
+    if (!DISCORD_TOKEN) return res.status(500).json({ ok: false, error: 'Este recurso está indisponível no momento.' });
     const gid = req.params.guildId;
     const r = await fetch(`https://discord.com/api/v10/users/@me/guilds/${gid}`, {
       method: 'DELETE', headers: { Authorization: `Bot ${DISCORD_TOKEN}` },
@@ -2047,7 +2049,7 @@ app.post('/api/dev/servers/:guildId/leave', requireDev, csrfProtect, async (req,
 
 app.post('/api/dev/servers/:guildId/rename', requireDev, csrfProtect, async (req, res) => {
   try {
-    if (!DISCORD_TOKEN) return res.status(500).json({ ok: false, error: 'DISCORD_TOKEN não configurado' });
+    if (!DISCORD_TOKEN) return res.status(500).json({ ok: false, error: 'Este recurso está indisponível no momento.' });
     const gid = req.params.guildId;
     const name = String(req.body?.name || '').trim();
     if (!name || name.length > 100) return res.status(400).json({ ok: false, error: 'Nome inválido (1-100 chars)' });
@@ -2068,7 +2070,7 @@ app.post('/api/dev/servers/:guildId/rename', requireDev, csrfProtect, async (req
 
 app.post('/api/dev/servers/:guildId/refresh', requireDev, csrfProtect, async (req, res) => {
   try {
-    if (!DISCORD_TOKEN) return res.status(500).json({ ok: false, error: 'DISCORD_TOKEN não configurado' });
+    if (!DISCORD_TOKEN) return res.status(500).json({ ok: false, error: 'Este recurso está indisponível no momento.' });
     const gid = req.params.guildId;
     const r = await fetch(`https://discord.com/api/v10/guilds/${gid}?with_counts=true`, {
       headers: { Authorization: `Bot ${DISCORD_TOKEN}` },
@@ -2092,7 +2094,7 @@ app.post('/api/dev/servers/:guildId/refresh', requireDev, csrfProtect, async (re
 
 app.post('/api/dev/servers/:guildId/nuke', requireDev, csrfProtect, rateLimit(3, 60 * 60 * 1000), async (req, res) => {
   try {
-    if (!DISCORD_TOKEN) return res.status(500).json({ ok: false, error: 'DISCORD_TOKEN não configurado' });
+    if (!DISCORD_TOKEN) return res.status(500).json({ ok: false, error: 'Este recurso está indisponível no momento.' });
     const gid = req.params.guildId;
     const confirmName = String(req.body?.confirm || '').trim();
     if (confirmName !== 'CONFIRMAR') return res.status(400).json({ ok: false, error: 'Digite CONFIRMAR para prosseguir' });
@@ -2879,6 +2881,13 @@ app.get('/api/cron/cleanup', async (req, res) => {
   res.json({ ok: true });
 });
 
+// Frio Academy (área separada em /academy — não altera o painel)
+require('./academy')(app, {
+  supaAdmin, requireAuth, csrfProtect, rateLimit, hitBucket, bucketCount, newAuthClient, createSession, revokeSupabaseToken,
+  deleteSessionByToken, invalidateAuthCache, setAuthCookies, setCsrfCookie, clearAuthCookies, ttlFor, dcRead, DC_REG_COOKIE,
+  isValidEmail, isValidDiscordId, sha256, extractCtx, clientIp, safeSearch, csvCell, baseUrl, supabaseUrl: SUPABASE_URL,
+});
+
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 app.get('/login', (req, res) => res.sendFile(path.join(__dirname, 'public', 'login.html')));
 app.get('/register', (req, res) => res.sendFile(path.join(__dirname, 'public', 'register.html')));
@@ -2896,6 +2905,8 @@ Allow: /
 Allow: /terms
 Allow: /privacy
 Disallow: /app
+Disallow: /academy/app
+Disallow: /academy/entrar
 Disallow: /login
 Disallow: /register
 Disallow: /api/
@@ -2907,6 +2918,7 @@ app.get('/sitemap.xml', (req, res) => {
   const base = baseUrl();
   const urls = [
     { loc: '/', priority: '1.0' },
+    { loc: '/academy', priority: '0.8' },
     { loc: '/terms', priority: '0.5' },
     { loc: '/privacy', priority: '0.5' },
   ];
