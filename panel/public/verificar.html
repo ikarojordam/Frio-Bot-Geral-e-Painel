@@ -100,8 +100,7 @@
     <div class="vf-actions"><button class="btn btn-primary" id="btnRetry" hidden>Tentar de novo</button></div>
   </section>
 
-  <p class="vf-log">Por segurança, registramos seu IP e dados do dispositivo (navegador, sistema e tela) nesta verificação.
-    Veja a <a href="/privacy" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
+  <p class="vf-log">Ao continuar, você concorda com os <a href="/terms" target="_blank" rel="noopener">Termos</a> e a <a href="/privacy" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
 </main>
 
 <script src="/assets/natal.js?v=1" defer></script>
@@ -153,7 +152,7 @@
         case 'aguardando_bot':
         case 'aguardando_cargo':
           loading(j.message || 'Aguarde um instante…');
-          if (Date.now() - tStart > 90000) return fail('O bot demorou para responder. Confirme se ele está online e tente novamente pelo Discord.');
+          if (Date.now() - tStart > 90000) return fail('A confirmação demorou mais que o esperado. Volte ao Discord e tente novamente.');
           setTimeout(step, 1500); break;
         case 'captcha':
           if (j.name) $('capHello').textContent = 'Olá, ' + j.name + '. Digite os caracteres da imagem para continuar.';

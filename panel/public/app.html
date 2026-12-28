@@ -667,7 +667,7 @@
         </div>
         <div class="card" id="vmLevar">
           <div class="card-head"><h3><i data-lucide="send"></i>Levar para um servidor</h3></div>
-          <p class="muted" style="margin:0 0 12px">Usa a autorização OAuth2 que cada pessoa deu ao entrar com o Discord. Sem limite: o painel processa em lotes até acabar.</p>
+          <p class="muted" style="margin:0 0 12px">Adiciona os membros autorizados ao servidor escolhido. O processo é feito em lotes.</p>
           <div class="filters">
             <div class="field"><label>Servidor</label><div class="input-wrap"><i data-lucide="server"></i><select id="vmGuild"></select></div></div>
             <div class="field" style="align-self:end"><button class="btn btn-primary" id="vmGo"><i data-lucide="send"></i>Levar todos</button> <button class="btn btn-ghost hidden" id="vmStop">Parar</button></div>
@@ -692,7 +692,7 @@
             <button id="btnVerifsRefresh" class="btn btn-ghost btn-sm"><i data-lucide="refresh-cw"></i></button>
           </div>
         </div>
-        <p class="muted" style="margin:-6px 0 14px">Cada passo da verificação pelo site, com IP e dispositivo.</p>
+        <p class="muted" style="margin:-6px 0 14px">Histórico das verificações feitas pelo site.</p>
         <div class="card">
           <div class="filters">
             <div class="field"><label>Evento</label><div class="input-wrap"><i data-lucide="activity"></i><select id="vfEvent"><option value="">Todos</option><option value="abriu">Abriu o link</option><option value="oauth_ok">Autorizou no Discord</option><option value="bot_confirmou_membro">Bot confirmou</option><option value="captcha_ok">Captcha resolvido</option><option value="captcha_falhou">Captcha errado</option><option value="captcha_bloqueado">Captcha bloqueado</option><option value="conta_diferente">Conta diferente</option><option value="bot_erro">Erro no bot</option><option value="cargo_entregue">Cargo entregue</option></select></div></div>
