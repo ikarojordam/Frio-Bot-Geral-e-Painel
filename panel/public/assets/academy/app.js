@@ -12,7 +12,7 @@ const HUBS = [
 ];
 const ADMIN_HUBS = [
   { icon: 'layout-dashboard', label: 'Números', tabs: [['admin/visao', 'Visão geral', ['overview', 'stats']], ['admin/estatisticas', 'Estatísticas', ['stats']]] },
-  { icon: 'layers', label: 'Conteúdo', tabs: [['admin/cursos', 'Cursos e aulas', ['courses']], ['admin/avaliacoes', 'Avaliações', ['quizzes']], ['admin/biblioteca', 'Biblioteca', ['library']], ['admin/conquistas', 'Conquistas', ['achievements']]] },
+  { icon: 'layers', label: 'Conteúdo', tabs: [['admin/cursos', 'Cursos e aulas', ['courses']], ['admin/json', 'Avançado (JSON)', ['courses']], ['admin/avaliacoes', 'Avaliações', ['quizzes']], ['admin/biblioteca', 'Biblioteca', ['library']], ['admin/conquistas', 'Conquistas', ['achievements']]] },
   { icon: 'users', label: 'Pessoas', tabs: [['admin/alunos', 'Alunos', ['students']], ['admin/keys', 'Keys', ['keys']]] },
   { icon: 'shield', label: 'Segurança', tabs: [['admin/moderacao', 'Moderação', ['moderation']], ['admin/seguranca', 'Frio Security', ['security']], ['admin/automacoes', 'Automações', ['automations']], ['admin/logs', 'Logs', ['logs']]] },
   { icon: 'sliders-horizontal', label: 'Ajustes', tabs: [['admin/home', 'Página inicial', ['dev']], ['admin/configuracoes', 'Configurações', ['settings']]] },
@@ -203,7 +203,7 @@ ROUTES.aula = async (view, id) => {
     reply: (el) => modal({ title: 'Responder', submit: 'Publicar', fields: [{ name: 'body', label: 'Resposta', type: 'textarea', required: true, max: 1500 }], onSubmit: async (v) => { await api(`/lessons/${l.id}/comments`, { method: 'POST', body: { ...v, parent_id: el.dataset.id } }); await comments(); icons(); } }),
     delcomment: async (el) => { await api('/comments/' + el.dataset.id, { method: 'DELETE' }); await comments(); icons(); },
   });
-  if (l.video) cleanup.push(mountPlayer($('#player', view), { lesson: l, state: s, preview: d.preview, prev: d.prev, next: d.next, onEnded: () => complete(true) }));
+  if (l.video) cleanup.push(mountPlayer($('#player', view), { lesson: l, state: s, preview: d.preview, prev: d.prev, next: d.next, onEnded: async () => { await complete(true); if (PREFS.autonext && d.next && location.hash === `#aula/${l.id}`) location.hash = `aula/${d.next}`; } }));
   await comments(); icons();
 };
 
@@ -268,23 +268,6 @@ ROUTES.notificacoes = async (view) => {
   const read = async (body) => { await api('/notifications/read', { method: 'POST', body }); setUnread((await api('/me')).unread); await draw(); };
   bind(view, { all: () => read({}), one: (el) => read({ id: el.dataset.id }), page: async (el) => { pageNo = Number(el.dataset.page); await draw(); } });
   await draw();
-};
-
-ROUTES.perfil = async (view) => {
-  paint(view, `${head('Meu perfil')}<div class="card stack" style="max-width:560px"><div class="row">${avatar(ME.avatar, ME.name)}<div><b>${esc(ME.name)}</b><div class="small muted">${esc(ME.email)}</div></div></div>
-    <p class="small muted">A foto vem do Discord. O nome completo aparece nas próximas conquistas.</p>
-    <form class="stack" id="profile">${field({ name: 'name', label: 'Nome completo', value: ME.name, required: true, max: 120 })}<button class="btn primary">Salvar</button></form></div>`);
-  $('#profile', view).onsubmit = async (e) => {
-    e.preventDefault();
-    try { await api('/me', { method: 'PATCH', body: { name: e.target.elements.name.value } }); ME.name = e.target.elements.name.value.trim(); toast('Perfil salvo.'); } catch (err) { toast(err.message, true); }
-  };
-};
-
-ROUTES.configuracoes = async (view) => {
-  const { sessions } = await api('/me/sessions');
-  paint(view, `${head('Configurações')}<section class="card"><h3>Aparelhos conectados à Academy</h3><div class="list">${sessions.map((s) => `<div class="item">${icon('monitor-smartphone')}<div class="grow">${esc(s.device || 'Aparelho')}<div class="small muted">Entrou em ${fmtDate(s.created_at, true)}</div></div>${s.current ? badge('Este aparelho', 'ok') : `<button class="btn sm danger" data-act="end" data-id="${esc(s.id)}">Encerrar</button>`}</div>`).join('')}</div></section>
-  <section class="card stack"><h3>Senha e Discord</h3><p class="small soft">A conta é a mesma do Frio Painel. Para trocar a senha, use “Esqueci a senha” na tela de login.</p><div class="row"><a class="btn sm" href="/terms">Termos de uso</a><a class="btn sm" href="/privacy">Privacidade</a>${META.support ? `<a class="btn sm" href="${esc(META.support)}" target="_blank" rel="noopener noreferrer">Suporte</a>` : ''}</div></section>`);
-  bind(view, { end: async (el) => { await api('/me/sessions/end', { method: 'POST', body: { id: el.dataset.id } }); toast('Sessão encerrada.'); render(); } });
 };
 
 ROUTES.medidas = async (view) => {

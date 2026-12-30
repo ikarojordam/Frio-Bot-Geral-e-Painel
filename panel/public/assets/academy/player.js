@@ -10,7 +10,7 @@ function mountPlayer(host, { lesson, state, preview, prev, next, onEnded }) {
       ${btn('prev', 'skip-back', 'Aula anterior', prev ? '' : 'disabled')}${btn('play', 'play', 'Reproduzir ou pausar')}${btn('next', 'skip-forward', 'Próxima aula', next ? '' : 'disabled')}
       ${btn('mute', 'volume-2', 'Ligar ou desligar o som')}<input class="vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
       <span class="time">00:00 / 00:00</span>
-      <select data-s="speed" aria-label="Velocidade">${[0.75, 1, 1.25, 1.5, 1.75, 2].map((v) => `<option value="${v}" ${v === 1 ? 'selected' : ''}>${v}x</option>`).join('')}</select>
+      <select data-s="speed" aria-label="Velocidade">${[0.75, 1, 1.25, 1.5, 1.75, 2].map((v) => `<option value="${v}" ${v === PREFS.speed ? 'selected' : ''}>${v}x</option>`).join('')}</select>
       ${sources.length > 1 ? `<select data-s="quality" aria-label="Qualidade">${sources.map((s, i) => `<option value="${i}">${esc(s.label)}</option>`).join('')}</select>` : ''}
       ${lesson.subtitles.length ? `<select data-s="subs" aria-label="Legendas"><option value="-1">Sem legenda</option>${lesson.subtitles.map((t, i) => `<option value="${i}">${esc(t.label)}</option>`).join('')}</select>` : ''}
       ${btn('full', 'maximize', 'Tela cheia')}
@@ -41,6 +41,7 @@ function mountPlayer(host, { lesson, state, preview, prev, next, onEnded }) {
     time.textContent = `${fmtTime(video.currentTime)} / ${fmtTime(video.duration)}`;
     if (!video.paused) send(false);
   });
+  video.playbackRate = video.defaultPlaybackRate = PREFS.speed;
   video.addEventListener('ended', async () => { await send(true); if (!dead) onEnded?.(); });
   video.addEventListener('error', () => toast('Este vídeo não pôde ser carregado. Atualize a página.', true));
   video.addEventListener('click', toggle);

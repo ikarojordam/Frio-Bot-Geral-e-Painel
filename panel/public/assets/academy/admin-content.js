@@ -34,7 +34,7 @@ const videoDuration = (file) => new Promise((resolve) => {
 /* Abre o seletor de arquivos. */
 const pick = (accept, multiple) => new Promise((resolve) => {
   const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = !!multiple;
-  i.onchange = () => resolve([...i.files]); i.click();
+  i.onchange = () => resolve([...i.files]); i.oncancel = () => resolve([]); i.click();
 });
 function progressBox(title) {
   const m = modal({ title, html: '<p class="soft small" id="ptext">Preparando…</p><div class="progress"><i id="pbar" style="width:0"></i></div>' });

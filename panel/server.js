@@ -638,6 +638,7 @@ app.use((req, res, next) => {
     const skip = req.method === 'GET'
       || req.path === '/api/auth/me'
       || req.path === '/api/public-config'
+      || (req.path === '/api/bot-jobs' && res.statusCode < 400) // o bot consulta a cada poucos segundos
       || req.path.startsWith('/api/auth/validate');
     if (!skip && !req._audited) {
       setImmediate(() => {

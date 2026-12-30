@@ -13,6 +13,20 @@ const badge = (text, kind = '') => `<span class="badge ${kind}">${esc(text)}</sp
 const empty = (ic, title, text = '', action = '') => `<div class="empty">${icon(ic)}<h3>${esc(title)}</h3><p class="small">${esc(text)}</p>${action ? `<p style="margin-top:14px">${action}</p>` : ''}</div>`;
 const skeleton = (n = 3) => Array.from({ length: n }, () => '<div class="skel"></div>').join('');
 
+/* Preferências de aparência: aplicadas cedo (sem piscar) nas telas da conta. */
+const DEFAULT_PREFS = { theme: 'frio', accent: '', motion: 'completas', tilt: 'leve', font: 'normal', density: 'confortavel', speed: 1, autonext: false, mute: [] };
+let PREFS = { ...DEFAULT_PREFS };
+function applyPrefs(p) {
+  PREFS = { ...DEFAULT_PREFS, ...p };
+  const root = document.documentElement;
+  Object.assign(root.dataset, { theme: PREFS.theme, motion: PREFS.motion, tilt: PREFS.motion === 'desligadas' ? 'desligado' : PREFS.tilt, font: PREFS.font, density: PREFS.density });
+  if (/^#[0-9a-f]{6}$/i.test(PREFS.accent)) root.style.setProperty('--accent', PREFS.accent); else root.style.removeProperty('--accent');
+  root.classList.toggle('accented', !!PREFS.accent);
+  try { localStorage.setItem('academy_prefs', JSON.stringify(PREFS)); } catch {}
+}
+if (/^\/academy\/(app|entrar)/.test(location.pathname)) { try { applyPrefs(JSON.parse(localStorage.getItem('academy_prefs') || '{}')); } catch {} }
+const pickFile = (accept) => new Promise((resolve) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => resolve([...i.files]); i.oncancel = () => resolve([]); i.click(); });
+
 async function api(path, { method = 'GET', body } = {}) {
   const headers = {};
   if (body !== undefined) headers['content-type'] = 'application/json';

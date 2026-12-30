@@ -101,7 +101,18 @@ module.exports = function createCommon(deps) {
   }
 
   async function notify(userIds, type, title, body, link) {
-    const ids = [...new Set([].concat(userIds))].filter(Boolean);
+    let ids = [...new Set([].concat(userIds))].filter(Boolean);
+    // quem silenciou este tipo de aviso fica de fora (sem a tabela de perfis, todos recebem)
+    if (['course', 'lesson', 'quiz', 'announcement'].includes(type) && ids.length) {
+      try {
+        const muted = new Set();
+        for (let i = 0; i < ids.length; i += 200) {
+          const rows = await q(supaAdmin.from('academy_profiles').select('user_id,prefs').in('user_id', ids.slice(i, i + 200)));
+          for (const r of rows) if (r.prefs?.mute?.includes(type)) muted.add(r.user_id);
+        }
+        ids = ids.filter((id) => !muted.has(id));
+      } catch (e) { console.error('[ACADEMY NOTIFY]', e.message); }
+    }
     try {
       for (let i = 0; i < ids.length; i += 500) {
         await q(supaAdmin.from('academy_notifications').insert(ids.slice(i, i + 500).map((user_id) => ({

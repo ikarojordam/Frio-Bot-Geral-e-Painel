@@ -10,6 +10,8 @@ module.exports = function academy(app, deps) {
   require('./quiz')(app, c, security, progress);
   require('./admin-content')(app, c, progress);
   require('./admin')(app, c, security);
+  require('./import')(app, c);
+  require('./profile')(app, c, progress);
 
   // Páginas. Só as da Academy podem falar direto com o armazenamento (envio de arquivos).
   let storage = '';
@@ -30,4 +32,5 @@ module.exports = function academy(app, deps) {
   app.get('/academy/entrar', page('academy-entrar.html'));
   app.get('/academy/app', page('academy-app.html'));
   app.get('/academy/conquista/:code', page('academy-conquista.html'));
+  app.get('/academy/perfil/:code', page('academy-perfil.html'));
 };
