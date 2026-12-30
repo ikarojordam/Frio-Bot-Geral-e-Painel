@@ -14,6 +14,7 @@ const DEFAULT_SETTINGS = {
   key_expires_days: 0,
   key_access_days: 0,
   key_transferable: false,
+  home: null,
 };
 
 module.exports = function createCommon(deps) {

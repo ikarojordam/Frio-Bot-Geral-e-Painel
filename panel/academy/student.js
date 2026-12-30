@@ -1,4 +1,5 @@
 // Área do aluno.
+const { cleanHome, imageUrls } = require('./home');
 module.exports = function mountStudent(app, c, security, progress) {
   const {
     supaAdmin, q, page, h, fail, str, num, int, bool, uuid, live, courseLive, activeEnrollment, audit, notify,
@@ -20,7 +21,9 @@ module.exports = function mountStudent(app, c, security, progress) {
   app.get(`${api}/public/home`, rateLimit(60, 60 * 1000), h(async () => {
     const [courses, s] = await Promise.all([liveCourses(), settings()]);
     courses.sort((a, b) => Number(b.featured) - Number(a.featured));
-    return { courses: courses.slice(0, 12).map(card), about: s.about, support_url: s.support_url };
+    const home = cleanHome(s.home);
+    const shown = home.blocks.some((b) => b.type === 'courses' && b.on) ? courses.slice(0, 12).map(card) : [];
+    return { courses: shown, about: s.about, support_url: s.support_url, home, images: imageUrls(home, publicUrl) };
   }));
 
   app.get(`${api}/public/achievement/:code`, rateLimit(30, 60 * 1000), h(async (req) => {

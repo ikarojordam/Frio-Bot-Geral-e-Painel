@@ -3,31 +3,39 @@
 const ROUTES = {};           // nome → função(view, parâmetro)
 let ME = null; let META = {}; let cleanup = []; let renderId = 0;
 
-const STUDENT_NAV = [['inicio', 'house', 'Início'], ['explorar', 'compass', 'Explorar cursos'], ['meus-cursos', 'library', 'Meus cursos'], ['resgatar', 'key-round', 'Resgatar Key'],
-  ['conquistas', 'award', 'Conquistas'], ['avaliacoes', 'list-checks', 'Avaliações'], ['salvas', 'bookmark', 'Aulas salvas'], ['notificacoes', 'bell', 'Notificações'],
-  ['perfil', 'user-round', 'Meu perfil'], ['configuracoes', 'settings', 'Configurações']];
-const ADMIN_NAV = [['visao', 'layout-dashboard', 'Visão geral', ['overview', 'stats']], ['cursos', 'book-open', 'Cursos', ['courses']], ['conteudo', 'layers', 'Módulos e aulas', ['courses']],
-  ['avaliacoes', 'clipboard-check', 'Quizzes e avaliações', ['quizzes']], ['keys', 'key-square', 'Gerenciar Keys', ['keys']], ['alunos', 'users', 'Gerenciar alunos', ['students']],
-  ['moderacao', 'message-square-warning', 'Moderação e segurança', ['moderation']], ['conquistas', 'medal', 'Conquistas', ['achievements']], ['estatisticas', 'chart-column', 'Estatísticas', ['stats']],
-  ['logs', 'scroll-text', 'Logs e auditoria', ['logs']], ['biblioteca', 'folder-open', 'Biblioteca de materiais', ['library']], ['automacoes', 'workflow', 'Automações e punições', ['automations']],
-  ['seguranca', 'shield', 'Frio Security', ['security']], ['configuracoes', 'sliders-horizontal', 'Configurações administrativas', ['settings']]];
+/* Menu em áreas: cada área junta páginas parecidas em abas. [rota, rótulo, permissões] */
+const HUBS = [
+  { icon: 'house', label: 'Início', tabs: [['inicio', 'Início']] },
+  { icon: 'library', label: 'Cursos', tabs: [['meus-cursos', 'Meus cursos'], ['explorar', 'Explorar'], ['salvas', 'Aulas salvas'], ['resgatar', 'Resgatar Key']] },
+  { icon: 'award', label: 'Conquistas e provas', short: 'Conquistas', tabs: [['conquistas', 'Conquistas'], ['avaliacoes', 'Avaliações']] },
+  { icon: 'user-round', label: 'Conta', tabs: [['perfil', 'Perfil'], ['notificacoes', 'Notificações'], ['configuracoes', 'Configurações'], ['medidas', 'Medidas']] },
+];
+const ADMIN_HUBS = [
+  { icon: 'layout-dashboard', label: 'Números', tabs: [['admin/visao', 'Visão geral', ['overview', 'stats']], ['admin/estatisticas', 'Estatísticas', ['stats']]] },
+  { icon: 'layers', label: 'Conteúdo', tabs: [['admin/cursos', 'Cursos e aulas', ['courses']], ['admin/avaliacoes', 'Avaliações', ['quizzes']], ['admin/biblioteca', 'Biblioteca', ['library']], ['admin/conquistas', 'Conquistas', ['achievements']]] },
+  { icon: 'users', label: 'Pessoas', tabs: [['admin/alunos', 'Alunos', ['students']], ['admin/keys', 'Keys', ['keys']]] },
+  { icon: 'shield', label: 'Segurança', tabs: [['admin/moderacao', 'Moderação', ['moderation']], ['admin/seguranca', 'Frio Security', ['security']], ['admin/automacoes', 'Automações', ['automations']], ['admin/logs', 'Logs', ['logs']]] },
+  { icon: 'sliders-horizontal', label: 'Ajustes', tabs: [['admin/home', 'Página inicial', ['dev']], ['admin/configuracoes', 'Configurações', ['settings']]] },
+];
+const allowed = (hub) => hub.tabs.filter((t) => !t[2] || (t[2].includes('dev') ? ME.role === 'dev' : can(t[2])));
 const can = (perms) => perms.some((p) => ME.permissions.includes(p));
 
 function shell() {
-  const link = (href, ic, label) => `<a href="#${href}" data-nav="${href}">${icon(ic)}<span>${label}</span></a>`;
-  const admin = ADMIN_NAV.filter((x) => can(x[3]));
+  const link = (href, ic, label, keys = [href]) => `<a href="#${href}" data-nav="${keys.join(' ')}">${icon(ic)}<span>${label}</span></a>`;
+  const hubLink = (h) => link(allowed(h)[0][0], h.icon, h.label, allowed(h).map((t) => t[0]));
+  const admin = ADMIN_HUBS.filter((h) => allowed(h).length);
   $('#root').innerHTML = `<div class="shell">
     <aside class="side" id="side"><a class="brand" href="#inicio"><img src="/assets/academy/logo.svg" alt="">Frio Academy</a>
-      <nav class="nav" aria-label="Menu da Academy"><h4>Área do aluno</h4>${STUDENT_NAV.map(([h, i, l]) => link(h, i, l)).join('')}
-      ${admin.length ? `<div class="admin"><h4>Administração — ${ME.role === 'dev' ? 'DEV' : 'ADMIN'}</h4>${admin.map(([h, i, l]) => link('admin/' + h, i, l)).join('')}</div>` : ''}
-      <div style="margin-top:14px"><a href="#medidas" data-nav="medidas">${icon('scale')}<span>Medidas e contestações</span></a><a href="#sair" id="logout">${icon('log-out')}<span>Sair</span></a></div></nav></aside>
+      <nav class="nav" aria-label="Menu da Academy"><h4>Área do aluno</h4>${HUBS.map(hubLink).join('')}
+      ${admin.length ? `<div class="admin"><h4>Administração — ${ME.role === 'dev' ? 'DEV' : 'ADMIN'}</h4>${admin.map(hubLink).join('')}</div>` : ''}
+      <div style="margin-top:14px"><a href="#sair" id="logout">${icon('log-out')}<span>Sair</span></a></div></nav></aside>
     <div class="scrim" id="scrim"></div>
     <div style="min-width:0"><header class="top"><button class="iconbtn" id="menu" aria-label="Abrir menu">${icon('menu')}</button>
       <form class="search" id="search" role="search">${icon('search')}<input name="q" placeholder="Buscar cursos e aulas" aria-label="Buscar" autocomplete="off" maxlength="60"></form>
       <span class="grow"></span><a class="iconbtn" href="#notificacoes" aria-label="Notificações">${icon('bell')}<span class="dot" id="unread" hidden></span></a>
       <a href="#perfil" aria-label="Meu perfil">${avatar(ME.avatar, ME.name)}</a></header>
-      <main id="view" tabindex="-1"></main></div>
-    <nav class="tabs-bottom" aria-label="Atalhos">${[['inicio', 'house', 'Início'], ['meus-cursos', 'library', 'Cursos'], ['resgatar', 'key-round', 'Key'], ['conquistas', 'award', 'Conquistas']].map(([h, i, l]) => link(h, i, l)).join('')}<button id="more">${icon('menu')}<span>Menu</span></button></nav></div>`;
+      <div class="hubtabs" id="tabs" hidden></div><main id="view" tabindex="-1"></main></div>
+    <nav class="tabs-bottom" aria-label="Atalhos">${HUBS.map((h) => link(h.tabs[0][0], h.icon, h.short || h.label, h.tabs.map((t) => t[0]))).join('')}<button id="more">${icon('menu')}<span>Menu</span></button></nav></div>`;
   const root = $('.shell');
   const open = (v) => root.classList.toggle('open', v);
   $('#menu').onclick = $('#more').onclick = () => open(!root.classList.contains('open'));
@@ -51,8 +59,13 @@ async function render() {
   const parts = location.hash.slice(1).split('/');
   const name = parts[0] === 'admin' ? `admin/${parts[1] || 'visao'}` : parts[0] || 'inicio';
   const param = parts[0] === 'admin' ? parts[2] : parts[1];
-  const navKey = { curso: 'meus-cursos', aula: 'meus-cursos', avaliacao: 'avaliacoes', 'admin/curso': 'admin/conteudo', 'admin/aula': 'admin/conteudo', 'admin/avaliacao': 'admin/avaliacoes', 'admin/aluno': 'admin/alunos' }[name] || name;
-  $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === navKey));
+  const navKey = { curso: 'meus-cursos', aula: 'meus-cursos', avaliacao: 'avaliacoes', buscar: 'explorar', 'admin/conteudo': 'admin/cursos', 'admin/curso': 'admin/cursos', 'admin/aula': 'admin/cursos', 'admin/avaliacao': 'admin/avaliacoes', 'admin/aluno': 'admin/alunos' }[name] || name;
+  $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav.split(' ').includes(navKey)));
+  const hub = [...HUBS, ...ADMIN_HUBS].find((h) => h.tabs.some((t) => t[0] === navKey));
+  const tabs = hub ? allowed(hub) : [];
+  $('#tabs').hidden = tabs.length < 2;
+  $('#tabs').innerHTML = tabs.map(([r, l]) => `<a href="#${r}" class="${r === navKey ? 'on' : ''}">${l}</a>`).join('');
+  $('#tabs .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const view = document.createElement('main');
   view.id = 'view'; view.tabIndex = -1; view.innerHTML = skeleton();
   $('#view').replaceWith(view);

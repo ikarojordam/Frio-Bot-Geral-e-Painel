@@ -1,8 +1,10 @@
 // Administração: Keys, alunos, moderação, conquistas, segurança, automações, estatísticas, logs e permissões.
+const { DEFAULT_HOME, cleanHome, imageUrls, ICONS, OPT } = require('./home');
+
 module.exports = function mountAdmin(app, c, security) {
   const {
     supaAdmin, q, all, page, h, fail, str, num, int, bool, date, uuid, oneOf, audit, notify, guard, settings,
-    random, sha256, safeSearch, csvCell, invalidateAuthCache, PERMISSIONS, DEFAULT_SETTINGS,
+    random, sha256, safeSearch, csvCell, invalidateAuthCache, PERMISSIONS, DEFAULT_SETTINGS, publicUrl,
   } = c;
   const api = '/api/academy/admin';
   const P = (perm) => guard({ perm });
@@ -409,6 +411,17 @@ module.exports = function mountAdmin(app, c, security) {
     for (const [key, value] of Object.entries(clean)) await q(supaAdmin.from('academy_settings').upsert({ key, value, updated_at: now() }, { onConflict: 'key' }));
     await audit(req, 'configuracoes_alteradas', 'configuracoes', { context: { keys: Object.keys(clean) } });
     return {};
+  }));
+
+  // ── página inicial personalizável (somente DEV) ──
+  const homeOut = (home) => ({ home, images: imageUrls(home, publicUrl), icons: ICONS, options: OPT });
+  app.get(`${api}/home`, DEV, h(async () => homeOut(cleanHome((await settings()).home))));
+  app.put(`${api}/home`, DEV, h(async (req) => {
+    // corpo vazio (reset) volta ao padrão
+    const home = cleanHome(req.body?.reset ? DEFAULT_HOME : req.body?.home);
+    await q(supaAdmin.from('academy_settings').upsert({ key: 'home', value: home, updated_at: now() }, { onConflict: 'key' }));
+    await audit(req, 'pagina_inicial_alterada', 'configuracoes', {});
+    return homeOut(home);
   }));
 
   // ── equipe (somente DEV) ──
