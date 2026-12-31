@@ -2250,6 +2250,7 @@ function bindProfileModal() {
     if (emailInput) emailInput.value = APP.user?.email || '';
     if (discordInput) discordInput.value = APP.admin?.discord_id || '';
     clearMsg('profileMsg');
+    if ($('profilePassword')) $('profilePassword').value = '';
     openModal('modalProfile');
   });
 
@@ -2258,13 +2259,13 @@ function bindProfileModal() {
     clearMsg('profileMsg');
 
     const email = ($('profileEmail').value || '').trim();
-    const discord_id = ($('profileDiscord').value || '').trim();
+    const password = $('profilePassword')?.value || '';
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
       return setMsg('profileMsg', 'E-mail inválido.', 'error');
     }
-    if (discord_id && !/^\d{15,25}$/.test(discord_id)) {
-      return setMsg('profileMsg', 'ID do Discord inválido (15–25 dígitos).', 'error');
+    if (email.toLowerCase() !== String(APP.user?.email || '').toLowerCase() && !password) {
+      return setMsg('profileMsg', 'Digite sua senha atual para trocar o e-mail.', 'error');
     }
 
     const btn = $('btnSaveProfile');
@@ -2275,7 +2276,7 @@ function bindProfileModal() {
 
     const r = await api('/api/me/profile', {
       method: 'PATCH',
-      body: discord_id ? { email, discord_id } : { email },
+      body: password ? { email, password } : { email },
     });
 
     btn.disabled = false;
@@ -2285,13 +2286,12 @@ function bindProfileModal() {
     if (!r.ok) {
       let msg = r.error || 'Erro ao salvar.';
       if (r.code === 'EMAIL_TAKEN') msg = 'Este e-mail já está em uso.';
-      if (r.code === 'DISCORD_ID_TAKEN') msg = 'Este ID do Discord já está cadastrado.';
       return setMsg('profileMsg', msg, 'error');
     }
 
     if (r.admin) {
       APP.user = { ...APP.user, email: r.admin.email || APP.user.email };
-      APP.admin = { ...APP.admin, discord_id: r.admin.discord_id ?? APP.admin.discord_id };
+      APP.admin = { ...APP.admin, discord_id: r.admin.discord_id || APP.admin.discord_id };
       renderUserInfo();
     }
 

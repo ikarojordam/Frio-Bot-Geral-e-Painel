@@ -168,6 +168,20 @@ function clientIp(req) {
 function genericError(res, status = 500, msg = 'Erro interno.') {
   return res.status(status).json({ ok: false, error: msg });
 }
+// O detalhe técnico fica só no log do servidor.
+function internal(err) {
+  console.error('[ERRO INTERNO]', err?.message || err);
+  return 'Erro interno. Tente novamente.';
+}
+function authMessage(err) {
+  const m = String(err?.message || '');
+  if (/already (been )?registered|already exists/i.test(m)) return 'E-mail já cadastrado';
+  if (/password/i.test(m) && /different|same/i.test(m)) return 'Escolha uma senha diferente da anterior.';
+  if (/password/i.test(m)) return 'Senha fraca. Use uma senha maior, com letras e números.';
+  if (/rate limit|too many|security purposes/i.test(m)) return 'Muitas tentativas. Aguarde alguns minutos.';
+  console.error('[AUTH]', m);
+  return 'Não foi possível concluir. Confira os dados e tente novamente.';
+}
 function maskEmail(email) {
   if (!email) return null;
   const [name, domain] = String(email).split('@');
@@ -1109,7 +1123,7 @@ app.post('/api/auth/register', rateLimit(5, 60 * 60 * 1000), async (req, res) =>
         data: discordIdClean ? { discord_id: discordIdClean } : {},
       },
     });
-    if (signupErr) return res.status(400).json({ ok: false, error: signupErr.message });
+    if (signupErr) return genericError(res, 400, authMessage(signupErr));
     if (!signupData?.user) return res.status(500).json({ ok: false, error: 'Falha ao criar conta' });
     // E-mail já existente no Auth (mas sem registro no painel): o Supabase devolve um usuário "fantasma" sem identities.
     if (Array.isArray(signupData.user.identities) && signupData.user.identities.length === 0) {
@@ -1129,7 +1143,7 @@ app.post('/api/auth/register', rateLimit(5, 60 * 60 * 1000), async (req, res) =>
       if (/null value|not-null/i.test(dbErr.message || '') && !discordIdClean) {
         return res.status(500).json({ ok: false, error: 'Não foi possível criar a conta agora.' });
       }
-      return res.status(500).json({ ok: false, error: dbErr.message });
+      return genericError(res, 500, internal(dbErr));
     }
     if (dcReg) { res.clearCookie(DC_REG_COOKIE, { path: '/' }); await syncUserGuildsStored(discordIdClean); }
 
@@ -1161,7 +1175,7 @@ app.post('/api/auth/resend-confirmation', rateLimit(5, 60 * 60 * 1000), async (r
       email: String(email).toLowerCase().trim(),
       options: { emailRedirectTo: `${url}/confirm.html` },
     });
-    if (error) return res.status(400).json({ ok: false, error: error.message });
+    if (error) return genericError(res, 400, authMessage(error));
     return res.json({ ok: true, message: 'Email reenviado!' });
   } catch (e) { return genericError(res); }
 });
@@ -1277,7 +1291,7 @@ app.post('/api/auth/resend-confirmation-by-token', rateLimit(3, 60 * 60 * 1000),
       email: user.email,
       options: { emailRedirectTo: `${url}/confirm.html` },
     });
-    if (error) return res.status(400).json({ ok: false, error: error.message });
+    if (error) return genericError(res, 400, authMessage(error));
 
     await audit(req, 'confirmation_resent', { target_id: user.user_id, metadata: { email: user.email } });
     return res.json({ ok: true, message: 'E-mail reenviado!' });
@@ -1368,7 +1382,7 @@ app.post('/api/auth/update-password', rateLimit(10, 60 * 60 * 1000), async (req,
       }
 
       const { error: updErr } = await supaAdmin.auth.admin.updateUserById(customUser.user_id, { password: new_password });
-      if (updErr) return res.status(400).json({ ok: false, error: updErr.message });
+      if (updErr) return genericError(res, 400, authMessage(updErr));
 
       await supaAdmin.from('panel_admins').update({ reset_token: null, reset_expires: null }).eq('user_id', customUser.user_id);
       await supaAdmin.from('active_sessions').delete().eq('user_id', customUser.user_id);
@@ -1380,7 +1394,7 @@ app.post('/api/auth/update-password', rateLimit(10, 60 * 60 * 1000), async (req,
     }
 
     const { error: updErr } = await supaAdmin.auth.admin.updateUserById(user.id, { password: new_password });
-    if (updErr) return res.status(400).json({ ok: false, error: updErr.message });
+    if (updErr) return genericError(res, 400, authMessage(updErr));
 
     await supaAdmin.from('active_sessions').delete().eq('user_id', user.id);
     invalidateAuthCache(user.id);
@@ -1395,7 +1409,7 @@ app.post('/api/auth/update-password', rateLimit(10, 60 * 60 * 1000), async (req,
 // ═══════════════════════════════════════════════════════════
 app.patch('/api/me/profile', requireAuth, csrfProtect, rateLimit(10, 60 * 60 * 1000), async (req, res) => {
   try {
-    const { email, discord_id } = req.body || {};
+    const { email, discord_id, password } = req.body || {};
     const patchAdmin = { updated_at: new Date().toISOString() };
     const changed = [];
     let newEmail = null;
@@ -1417,6 +1431,15 @@ app.patch('/api/me/profile', requireAuth, csrfProtect, rateLimit(10, 60 * 60 * 1
         if (existing) {
           return res.status(409).json({ ok: false, error: 'Este e-mail já está em uso.', code: 'EMAIL_TAKEN' });
         }
+        // trocar o e-mail exige a senha atual: uma sessão esquecida aberta não toma a conta
+        if (typeof password !== 'string' || !password || password.length > 256) {
+          return res.status(400).json({ ok: false, error: 'Digite sua senha atual para trocar o e-mail.', code: 'PASSWORD_REQUIRED' });
+        }
+        const check = await newAuthClient().auth.signInWithPassword({ email: req.user.email, password });
+        if (check.error || check.data?.user?.id !== req.user.id) {
+          return res.status(403).json({ ok: false, error: 'Senha incorreta.' });
+        }
+        if (check.data.session) await supaAdmin.auth.admin.signOut(check.data.session.access_token, 'local').catch(() => {});
         patchAdmin.email = emailNorm;
         newEmail = emailNorm;
         changed.push('email');
@@ -1424,27 +1447,10 @@ app.patch('/api/me/profile', requireAuth, csrfProtect, rateLimit(10, 60 * 60 * 1
     }
 
     // ─── Discord ID ───
-    if (discord_id !== undefined) {
-      const clean = cleanId(discord_id);
-      if (!clean) {
-        return res.status(400).json({ ok: false, error: 'ID do Discord é obrigatório.', code: 'DISCORD_ID_REQUIRED' });
-      }
-      if (!isValidDiscordId(clean)) {
-        return res.status(400).json({ ok: false, error: 'ID do Discord inválido (15–25 dígitos).', code: 'DISCORD_ID_INVALID' });
-      }
-      if (clean !== String(req.admin.discord_id || '')) {
-        const { data: existingDiscord } = await supaAdmin
-          .from('panel_admins')
-          .select('user_id')
-          .eq('discord_id', clean)
-          .neq('user_id', req.user.id)
-          .maybeSingle();
-        if (existingDiscord) {
-          return res.status(409).json({ ok: false, error: 'Este ID do Discord já está cadastrado.', code: 'DISCORD_ID_TAKEN' });
-        }
-        patchAdmin.discord_id = clean;
-        changed.push('discord_id');
-      }
+    // Nunca aceita um ID digitado: ele dá acesso aos servidores daquela pessoa.
+    // A troca só acontece pelo login oficial do Discord (/api/me/discord/link-start).
+    if (discord_id !== undefined && cleanId(discord_id) !== String(req.admin.discord_id || '')) {
+      return res.status(403).json({ ok: false, error: 'Para trocar o Discord, use o botão "Conectar Discord".', code: 'DISCORD_OAUTH_ONLY' });
     }
 
     if (!changed.length) {
@@ -1458,7 +1464,8 @@ app.patch('/api/me/profile', requireAuth, csrfProtect, rateLimit(10, 60 * 60 * 1
         email_confirm: true,
       });
       if (authErr) {
-        return res.status(400).json({ ok: false, error: `Falha ao atualizar e-mail: ${authErr.message}` });
+        console.error('[me/profile email]', authErr.message);
+        return res.status(400).json({ ok: false, error: 'Não foi possível atualizar o e-mail.' });
       }
     }
 
@@ -1468,7 +1475,7 @@ app.patch('/api/me/profile', requireAuth, csrfProtect, rateLimit(10, 60 * 60 * 1
       .update(patchAdmin)
       .eq('user_id', req.user.id);
     if (dbErr) {
-      return res.status(500).json({ ok: false, error: dbErr.message });
+      return genericError(res, 500, internal(dbErr));
     }
 
     invalidateAuthCache(req.user.id);
@@ -1477,7 +1484,6 @@ app.patch('/api/me/profile', requireAuth, csrfProtect, rateLimit(10, 60 * 60 * 1
       metadata: {
         changed: changed.join(','),
         ...(patchAdmin.email ? { email: patchAdmin.email } : {}),
-        ...(patchAdmin.discord_id ? { discord_id: patchAdmin.discord_id } : {}),
       },
     });
 
@@ -1486,7 +1492,7 @@ app.patch('/api/me/profile', requireAuth, csrfProtect, rateLimit(10, 60 * 60 * 1
       changed,
       admin: {
         email: patchAdmin.email || req.admin.email,
-        discord_id: patchAdmin.discord_id || req.admin.discord_id,
+        discord_id: req.admin.discord_id,
       },
     });
   } catch (e) {
@@ -1629,7 +1635,8 @@ app.get('/api/dashboard/recent-activity', requireStaff, rateLimit(120, 60 * 1000
       .select('id,action,actor_email,actor_id,target_id,ip,browser,device_type,success,error_reason,created_at')
       .order('created_at', { ascending: false })
       .limit(15);
-    return res.json({ ok: true, activity: data || [] });
+    const full = ['dev', 'admin'].includes(req.admin.role);
+    return res.json({ ok: true, activity: (data || []).map((a) => (full ? a : { ...a, ip: null, actor_email: null })) });
   } catch (e) {
     console.error('[recent-activity]', e);
     return genericError(res);
@@ -1985,7 +1992,7 @@ app.get('/api/dev/servers', requireDev, async (req, res) => {
     if (Number.isFinite(Number(min_members)) && min_members !== undefined && min_members !== '') q = q.gte('member_count', Number(min_members));
     q = q.order('member_count', { ascending: false });
     const { data, error, count } = await q.range(offset, offset + limit - 1);
-    if (error) return res.status(500).json({ ok: false, error: error.message });
+    if (error) return genericError(res, 500, internal(error));
 
     const ids = (data || []).map(g => g.guild_id);
     const premiumIds = new Set();
@@ -2145,7 +2152,7 @@ app.get('/api/dev/usuarios', requireDev, async (req, res) => {
     if (ativo === 'false') q = q.eq('ativo', false);
     if (search) q = q.or(`email.ilike.%${search}%,nome.ilike.%${search}%,discord_id.eq.${search}`);
     const { data, error, count } = await q.range(offset, offset + limit - 1);
-    if (error) return res.status(500).json({ ok: false, error: error.message });
+    if (error) return genericError(res, 500, internal(error));
     // tokens de confirmação/reset nunca devem sair do servidor
     res.json({ ok: true, usuarios: (data || []).map(stripSecrets), total: count || 0 });
   } catch (e) { return genericError(res); }
@@ -2208,7 +2215,7 @@ app.post('/api/dev/usuarios', requireDev, csrfProtect, async (req, res) => {
     });
     if (dbErr) {
       await supaAdmin.auth.admin.deleteUser(authData.user.id).catch(() => {});
-      return res.status(500).json({ ok: false, error: dbErr.message });
+      return genericError(res, 500, internal(dbErr));
     }
 
     await audit(req, `add_${role}`, {
@@ -2242,7 +2249,7 @@ app.post('/api/dev/usuarios/:userId/approve', requireDev, csrfProtect, async (re
       approved_by: req.user.email,
       updated_at: new Date().toISOString(),
     }).eq('user_id', req.params.userId);
-    if (error) return res.status(500).json({ ok: false, error: error.message });
+    if (error) return genericError(res, 500, internal(error));
 
     invalidateAuthCache(req.params.userId);
     await audit(req, 'approve_user', { target_id: req.params.userId, target_role: role });
@@ -2256,7 +2263,7 @@ app.patch('/api/dev/usuarios/:userId/plan', requireDev, csrfProtect, async (req,
     const { plan } = req.body || {};
     if (!PLANS.includes(plan)) return res.status(400).json({ ok: false, error: 'Plano inválido' });
     const { error } = await supaAdmin.from('panel_admins').update({ plan, updated_at: new Date().toISOString() }).eq('user_id', req.params.userId);
-    if (error) return res.status(500).json({ ok: false, error: error.message });
+    if (error) return genericError(res, 500, internal(error));
     invalidateAuthCache(req.params.userId);
     await audit(req, 'change_plan', { target_id: req.params.userId, metadata: { plan } });
     await notify(req.params.userId, 'system', 'Plano alterado!', `Seu plano agora é ${String(plan).toUpperCase()}.`, { plan });
@@ -2352,7 +2359,7 @@ app.patch('/api/dev/usuarios/:userId', requireDev, csrfProtect, async (req, res)
     }
 
     const { error } = await supaAdmin.from('panel_admins').update(patch).eq('user_id', req.params.userId);
-    if (error) return res.status(500).json({ ok: false, error: error.message });
+    if (error) return genericError(res, 500, internal(error));
 
     if (patch.ativo === false || patch.banned === true) {
       await supaAdmin.from('active_sessions').delete().eq('user_id', req.params.userId);
@@ -2370,7 +2377,7 @@ app.delete('/api/dev/usuarios/:userId', requireDev, csrfProtect, async (req, res
     if (target?.role === 'dev') return res.status(400).json({ ok: false, error: 'Não pode remover outro DEV' });
 
     const { error } = await supaAdmin.from('panel_admins').update({ ativo: false, banned: true }).eq('user_id', req.params.userId);
-    if (error) return res.status(500).json({ ok: false, error: error.message });
+    if (error) return genericError(res, 500, internal(error));
 
     await supaAdmin.from('active_sessions').delete().eq('user_id', req.params.userId);
     invalidateAuthCache(req.params.userId);
@@ -2400,7 +2407,7 @@ app.post('/api/keys/generate', requireStaff, csrfProtect, rateLimit(20, 60 * 100
     }));
     // um único INSERT: ou todas as keys são criadas ou nenhuma (antes podia falhar no meio do loop)
     const { data, error } = await supaAdmin.from('premium_keys').insert(rows).select();
-    if (error) return res.status(500).json({ ok: false, error: error.message });
+    if (error) return genericError(res, 500, internal(error));
     await audit(req, 'generate_keys', { metadata: { tier, quantidade: (data || []).length } });
     res.json({ ok: true, keys: data || [] });
   } catch (e) { return genericError(res); }
@@ -2419,7 +2426,7 @@ app.post('/api/keys/generate-pack', requireDev, csrfProtect, rateLimit(10, 60 * 
       pack_contents: packContents,
     }));
     const { data, error } = await supaAdmin.from('premium_keys').insert(rows).select();
-    if (error) return res.status(500).json({ ok: false, error: error.message });
+    if (error) return genericError(res, 500, internal(error));
     await audit(req, 'generate_pack', { metadata: { quantidade: (data || []).length } });
     res.json({ ok: true, packs: data || [] });
   } catch (e) { return genericError(res); }
@@ -2477,7 +2484,7 @@ app.get('/api/keys', requireStaff, async (req, res) => {
     if (status === 'used') q = q.eq('ativo', false);
     if (TIERS.includes(tier) || tier === 'pack') q = q.eq('tier', tier);
     const { data, error } = await q.range(offset, offset + limit - 1);
-    if (error) return res.status(500).json({ ok: false, error: error.message });
+    if (error) return genericError(res, 500, internal(error));
     res.json({ ok: true, keys: data || [] });
   } catch (e) { return genericError(res); }
 });
@@ -2485,7 +2492,7 @@ app.get('/api/keys', requireStaff, async (req, res) => {
 app.get('/api/keys/packs', requireDev, async (req, res) => {
   try {
     const { data, error } = await supaAdmin.from('premium_keys').select('*').eq('is_pack', true).order('created_at', { ascending: false }).limit(100);
-    if (error) return res.status(500).json({ ok: false, error: error.message });
+    if (error) return genericError(res, 500, internal(error));
     res.json({ ok: true, packs: data || [] });
   } catch (e) { return genericError(res); }
 });
@@ -2623,7 +2630,7 @@ app.get('/api/dev/audit', requireDev, rateLimit(120, 60 * 1000), async (req, res
     if (to) q = q.lte('created_at', to);
 
     const { data, error, count } = await q.range(offset, offset + limit - 1);
-    if (error) return res.status(500).json({ ok: false, error: error.message });
+    if (error) return genericError(res, 500, internal(error));
     res.json({ ok: true, logs: data || [], total: count || 0 });
   } catch (e) { return genericError(res); }
 });
@@ -2833,7 +2840,7 @@ app.get('/api/notifications', requireAuth, async (req, res) => {
   try {
     const limit = intParam(req.query.limit, 30, 1, 100);
     const { data, error } = await supaAdmin.from('site_notifications').select('*').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(limit);
-    if (error) return res.status(500).json({ ok: false, error: error.message });
+    if (error) return genericError(res, 500, internal(error));
     const { count: unread } = await supaAdmin.from('site_notifications').select('*', { count: 'exact', head: true }).eq('user_id', req.user.id).eq('read', false);
     res.json({ ok: true, notifications: data || [], unread: unread || 0 });
   } catch (e) { return genericError(res); }
@@ -2873,12 +2880,14 @@ app.post('/api/dev/notifications', requireStaff, csrfProtect, async (req, res) =
 // PÁGINAS PÚBLICAS
 // ═══════════════════════════════════════════════════════════
 // Limpeza periódica via Vercel Cron (setInterval não funciona em serverless)
+let suporte = null;
 app.get('/api/cron/cleanup', async (req, res) => {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
     return res.status(401).json({ ok: false });
   }
   await cleanupJob();
+  await suporte?.limpar().catch((e) => console.error('[SUPORTE LIMPEZA]', e.message));
   res.json({ ok: true });
 });
 
@@ -2887,6 +2896,12 @@ require('./academy')(app, {
   supaAdmin, requireAuth, csrfProtect, rateLimit, hitBucket, bucketCount, newAuthClient, createSession, revokeSupabaseToken,
   deleteSessionByToken, invalidateAuthCache, setAuthCookies, setCsrfCookie, clearAuthCookies, ttlFor, dcRead, DC_REG_COOKIE,
   isValidEmail, isValidDiscordId, sha256, extractCtx, clientIp, safeSearch, csvCell, baseUrl, supabaseUrl: SUPABASE_URL,
+});
+
+// Suporte (tickets) e salário da equipe
+suporte = require('./suporte')(app, {
+  supaAdmin, requireAuth, csrfProtect, rateLimit, newAuthClient, sha256, notify, baseUrl,
+  discordToken: DISCORD_TOKEN, supabaseUrl: SUPABASE_URL,
 });
 
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
@@ -2908,6 +2923,10 @@ Allow: /privacy
 Disallow: /app
 Disallow: /academy/app
 Disallow: /academy/entrar
+Disallow: /ticket
+Disallow: /equipe/
+Disallow: /salario
+Disallow: /pagar-
 Disallow: /login
 Disallow: /register
 Disallow: /api/

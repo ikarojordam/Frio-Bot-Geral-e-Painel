@@ -129,6 +129,15 @@
           <a class="nav-link hidden" data-nav="tickets-global" data-roles="dev,admin"><i data-lucide="ticket"></i><span>Tickets Global</span></a>
         </div></div>
       </div>
+      <div class="nav-group g-atendimento" data-group="atendimento">
+        <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="life-buoy"></i><span>Atendimento</span><i data-lucide="chevron-down" class="chev"></i></button>
+        <div class="nav-body"><div>
+          <a class="nav-link" href="/ticket"><i data-lucide="message-square"></i><span>Meus tickets</span></a>
+          <a class="nav-link hidden" href="/equipe/tickets" data-roles="dev,admin,funcionario"><i data-lucide="inbox"></i><span>Fila de atendimento</span></a>
+          <a class="nav-link hidden" href="/salario" data-roles="dev,admin,funcionario"><i data-lucide="wallet"></i><span>Meu salário</span></a>
+          <a class="nav-link hidden" href="/pagar-funcionario" data-roles="dev,admin"><i data-lucide="send"></i><span>Pagar funcionários</span></a>
+        </div></div>
+      </div>
       <div class="nav-group g-sallers" data-group="sallers">
         <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="shopping-bag"></i><span>Frio Sallers</span><i data-lucide="chevron-down" class="chev"></i></button>
         <div class="nav-body"><div>
@@ -824,16 +833,20 @@
       </div>
 
       <div class="field">
-        <label>ID do Discord <span class="opt">(opcional)</span></label>
+        <label>Senha atual <span class="opt">(só para trocar o e-mail)</span></label>
+        <div class="input-wrap">
+          <i data-lucide="lock"></i>
+          <input type="password" id="profilePassword" maxlength="256" autocomplete="current-password">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>ID do Discord</label>
         <div class="input-wrap">
           <i data-lucide="message-circle"></i>
-          <input type="text" id="profileDiscord" required pattern="\d{15,25}" inputmode="numeric" maxlength="25">
+          <input type="text" id="profileDiscord" readonly>
         </div>
-        <p class="field-hint">
-          Discord → <strong>Configurações</strong> → <strong>Avançado</strong> →
-          ativar <strong>Modo Desenvolvedor</strong>. Depois clique com o botão direito
-          no seu nome → <strong>Copiar ID</strong>.
-        </p>
+        <p class="field-hint">Para trocar, use o botão <strong>Conectar Discord</strong> na tela Conta.</p>
       </div>
 
       <div class="modal-btns">

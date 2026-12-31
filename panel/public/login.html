@@ -244,6 +244,12 @@
     if (window.lucide) try { window.lucide.createIcons(); } catch {}
   });
 
+  // Volta para onde a pessoa estava (só telas do próprio atendimento, nunca outro site)
+  function destino() {
+    const n = new URLSearchParams(location.search).get('next') || '';
+    return /^\/(ticket|equipe|salario|pagar-funcionario|pagar-salario)(\/[\w\-\/]*)?$/.test(n) ? n : '/app';
+  }
+
   // ═══ Se já está logado, redireciona ═══
   (async () => {
     try {
@@ -251,7 +257,7 @@
       if (r.ok) {
         const d = await r.json();
         if (d?.ok && d.admin) {
-          window.location.replace('/app');
+          window.location.replace(destino());
         }
       }
     } catch {}
@@ -354,7 +360,7 @@
     }
 
     toast('Bem-vindo!');
-    setTimeout(() => { window.location.replace('/app'); }, 300);
+    setTimeout(() => { window.location.replace(destino()); }, 300);
   });
 
   // ═══ Modal esqueci senha ═══
