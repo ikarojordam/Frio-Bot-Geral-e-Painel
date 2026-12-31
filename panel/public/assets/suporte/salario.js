@@ -124,13 +124,12 @@ route(/^\/salario\/configurar$/, async (view) => {
   if (!ME.dev) throw new Error('Área restrita ao dev.');
   const { config: c, regras } = await api('/api/suporte/config');
   const real = (v) => (v / 100).toFixed(2);
-  const hook = (name, label, atual) => `<label>${label} <em>${atual ? `configurado (${esc(atual)})` : 'não configurado'}</em><input name="${name}" type="url" maxlength="300" placeholder="${atual ? 'Cole outro para trocar, ou - para remover' : 'https://discord.com/api/webhooks/...'}" autocomplete="off"></label>`;
   view.innerHTML = `<header class="head"><h1>Configurar salário</h1></header><div class="cols"><section class="card"><form>
       <label>Valor por ticket (R$)<input name="base" type="number" min="0" step="0.01" value="${real(c.base)}" required></label>
       <label>Máximo por ticket (R$)<input name="max_ticket" type="number" min="0" step="0.01" value="${real(c.max_ticket)}" required></label>
       <label>Máximo por pessoa no mês (R$)<input name="max_mes" type="number" min="0" step="0.01" value="${real(c.max_mes)}" required></label>
       <label>Modo de avaliação<select name="modo">${['rigorosa', 'equilibrada', 'generosa'].map((m) => `<option value="${m}" ${c.modo === m ? 'selected' : ''}>${m[0].toUpperCase() + m.slice(1)}</option>`).join('')}</select></label>
-      ${hook('webhook_tickets', 'Webhook dos tickets', c.webhook_tickets)}${hook('webhook_salario', 'Webhook dos pagamentos', c.webhook_salario)}
+      <p class="muted">Os webhooks ficam em <a href="/dev/logs" data-link>Logs</a>.</p>
       <button class="btn">Salvar</button></form></section>
     <section class="card"><h3>Regras da avaliação (${regras.length})</h3><p class="muted">São regras fixas, não um modelo de IA. O valor sugerido só vale depois que alguém aprova.</p>${regrasHtml(regras)}</section></div>`;
   $('form', view).onsubmit = (e) => {

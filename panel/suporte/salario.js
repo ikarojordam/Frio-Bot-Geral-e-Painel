@@ -3,7 +3,7 @@
 const pix = require('./pix');
 
 module.exports = function salario(app, c) {
-  const { supaAdmin, q, h, fail, str, random, now, guard, rateLimit, STAFF, BOSS, webhook, config, WEBHOOK, newAuthClient, notify, baseUrl } = c;
+  const { supaAdmin, q, h, fail, str, random, now, guard, rateLimit, STAFF, BOSS, webhook, config, audit, newAuthClient, notify, baseUrl } = c;
   const api = '/api/suporte';
   const S = guard(STAFF);
   const B = guard(BOSS);
@@ -62,6 +62,7 @@ module.exports = function salario(app, c) {
     // cobranças pendentes apontam para o Pix antigo: cancela
     await q(supaAdmin.from('salary_payments').update({ status: 'cancelado' }).eq('user_id', req.user.id).eq('status', 'pendente'));
     await q(supaAdmin.from('salary_entries').update({ payment_id: null }).eq('user_id', req.user.id).eq('status', 'aprovado'));
+    await audit(req, mudou ? 'salario_pix_alterado' : 'salario_pix_salvo', {});
     if (mudou) {
       await avisarDevs('Pix alterado', `${req.admin.nome} trocou a chave Pix. Confira antes de pagar.`);
       await webhook('salario', 'Pix alterado', [`${req.admin.nome} trocou a chave Pix.`]);
@@ -126,6 +127,7 @@ module.exports = function salario(app, c) {
       const rows = await q(supaAdmin.from('salary_entries').update({ status: aprovar ? 'aprovado' : 'recusado', valor_cents: valor, decidido_por: req.user.id }).eq('id', id).eq('status', 'analise').select('id'));
       if (rows.length) feitos++; else pulados++;
     }
+    await audit(req, aprovar ? 'salario_aprovado' : 'salario_recusado', { metadata: { count: feitos } });
     return { feitos, pulados };
   }));
 
@@ -150,6 +152,7 @@ module.exports = function salario(app, c) {
       await q(supaAdmin.from('salary_entries').update({ payment_id: pay.id }).in('id', es.map((e) => e.id)).eq('status', 'aprovado'));
       geradas.push({ code, valor: total });
     }
+    await audit(req, 'salario_cobranca_gerada', { metadata: { count: geradas.length } });
     return { geradas, puladas };
   }));
 
@@ -188,6 +191,7 @@ module.exports = function salario(app, c) {
       await notify(p.user_id, 'system', 'Pagamento enviado', `R$ ${(p.valor_cents / 100).toFixed(2).replace('.', ',')} · ${p.txid}`);
       pagos++; total += p.valor_cents;
     }
+    await audit(req, 'salario_marcado_pago', { metadata: { count: pagos } });
     if (pagos) await webhook('salario', 'Pagamentos marcados como pagos', [`${pagos} pessoa(s) · R$ ${(total / 100).toFixed(2).replace('.', ',')}`, `Por ${req.admin.nome}`], `${baseUrl()}/pagar-funcionario`);
     return { pagos };
   }));
@@ -196,29 +200,24 @@ module.exports = function salario(app, c) {
     const rows = await q(supaAdmin.from('salary_payments').update({ status: 'cancelado' }).eq('code', String(req.body?.code || '')).eq('status', 'pendente').select('id'));
     if (!rows.length) fail(409, 'Esta cobrança não está pendente.');
     await q(supaAdmin.from('salary_entries').update({ payment_id: null }).eq('payment_id', rows[0].id).eq('status', 'aprovado'));
+    await audit(req, 'salario_cobranca_cancelada', {});
     return {};
   }));
 
-  // ── configuração (só dev). O endereço do webhook nunca volta para o navegador ──
-  const mascara = (u) => (u ? `…${u.slice(-6)}` : null);
+  // ── configuração (só dev). Os webhooks ficam na tela de Logs ──
   app.get(`${api}/config`, D, h(async () => {
     const x = await config();
-    return { config: { base: x.base_cents, max_ticket: x.max_ticket_cents, max_mes: x.max_mes_cents, modo: x.modo, webhook_tickets: mascara(x.webhook_tickets), webhook_salario: mascara(x.webhook_salario) }, regras: require('./regras').REGRAS.map((r) => ({ texto: r[1], pontos: r[2] })) };
+    return { config: { base: x.base_cents, max_ticket: x.max_ticket_cents, max_mes: x.max_mes_cents, modo: x.modo }, regras: require('./regras').REGRAS.map((r) => ({ texto: r[1], pontos: r[2] })) };
   }));
   app.put(`${api}/config`, D, rateLimit(20, 60 * 60 * 1000), h(async (req) => {
     const b = req.body || {};
     const cents = (v, max, label) => { const n = Math.round(Number(v)); if (!Number.isInteger(n) || n < 0 || n > max) fail(400, `${label} inválido.`); return n; };
-    const atual = await config();
     const patch = {
       id: 1, base_cents: cents(b.base, 100000, 'Valor por ticket'), max_ticket_cents: cents(b.max_ticket, 100000, 'Máximo por ticket'), max_mes_cents: cents(b.max_mes, 10000000, 'Máximo por mês'),
-      modo: ['rigorosa', 'equilibrada', 'generosa'].includes(b.modo) ? b.modo : fail(400, 'Modo inválido.'),
-      webhook_tickets: atual.webhook_tickets || null, webhook_salario: atual.webhook_salario || null, updated_at: now(),
+      modo: ['rigorosa', 'equilibrada', 'generosa'].includes(b.modo) ? b.modo : fail(400, 'Modo inválido.'), updated_at: now(),
     };
-    for (const k of ['webhook_tickets', 'webhook_salario']) {
-      if (b[k] === '-') patch[k] = null;
-      else if (b[k]) { if (!WEBHOOK.test(String(b[k]))) fail(400, 'Use um endereço de webhook do Discord.'); patch[k] = String(b[k]); }
-    }
     await q(supaAdmin.from('salary_config').upsert(patch, { onConflict: 'id' }));
+    await audit(req, 'salario_configuracao', {});
     return {};
   }));
 };

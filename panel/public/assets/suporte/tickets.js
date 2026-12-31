@@ -160,6 +160,15 @@ route(/^\/ticket\/(?:duvida|problema|outro)\/\d{15,25}\/([\w-]{20,60})$/, async 
         tag.hidden = !file.files[0];
         tag.textContent = file.files[0] ? `Anexo: ${file.files[0].name}` : '';
       };
+      if (data.cliente) api('/api/sistema/respostas').then(({ respostas }) => {
+        if (!respostas.length || !form.isConnected) return;
+        const sel = document.createElement('select');
+        sel.className = 'canned';
+        sel.setAttribute('aria-label', 'Respostas prontas');
+        sel.innerHTML = `<option value="">Respostas prontas…</option>${respostas.map((r, i) => `<option value="${i}">${esc(r)}</option>`).join('')}`;
+        sel.onchange = () => { if (sel.value !== '') { input.value = respostas[Number(sel.value)]; input.focus(); } sel.value = ''; };
+        form.before(sel);
+      }).catch(() => {});
       input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches) { e.preventDefault(); form.requestSubmit(); } };
       form.onsubmit = (e) => {
         e.preventDefault();

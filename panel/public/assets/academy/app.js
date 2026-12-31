@@ -28,7 +28,7 @@ function shell() {
     <aside class="side" id="side"><a class="brand" href="#inicio"><img src="/assets/academy/logo.svg" alt="">Frio Academy</a>
       <nav class="nav" aria-label="Menu da Academy"><h4>Área do aluno</h4>${HUBS.map(hubLink).join('')}
       ${admin.length ? `<div class="admin"><h4>Administração — ${ME.role === 'dev' ? 'DEV' : 'ADMIN'}</h4>${admin.map(hubLink).join('')}</div>` : ''}
-      <div style="margin-top:14px"><a href="/ticket">${icon('life-buoy')}<span>Suporte</span></a><a href="#sair" id="logout">${icon('log-out')}<span>Sair</span></a></div></nav></aside>
+      <div style="margin-top:14px"><a href="/app">${icon('arrow-left')}<span>Voltar ao Painel</span></a><a href="/ticket">${icon('life-buoy')}<span>Suporte</span></a><a href="#sair" id="logout">${icon('log-out')}<span>Sair</span></a></div></nav></aside>
     <div class="scrim" id="scrim"></div>
     <div style="min-width:0"><header class="top"><button class="iconbtn" id="menu" aria-label="Abrir menu">${icon('menu')}</button>
       <form class="search" id="search" role="search">${icon('search')}<input name="q" placeholder="Buscar cursos e aulas" aria-label="Buscar" autocomplete="off" maxlength="60"></form>

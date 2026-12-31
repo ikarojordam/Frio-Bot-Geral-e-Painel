@@ -108,18 +108,24 @@ const ROUTES = [];
 const route = (re, fn) => ROUTES.push([re, fn]);
 function go(url, replace) { history[replace ? 'replaceState' : 'pushState']({}, '', url); render(); }
 
+/* Menu por categoria de cargo. O servidor confere a permissão de novo em cada pedido. */
 function menu() {
   const item = (href, ic, label) => `<a href="${href}" data-link>${icon(ic)}<span>${label}</span></a>`;
-  const staff = ME.equipe ? `<h4>Equipe</h4>${item('/equipe/tickets', 'inbox', 'Fila')}${item('/salario', 'wallet', 'Meu salário')}` : '';
-  const boss = ME.chefe ? `<h4>Gestão</h4>${item('/pagar-funcionario', 'send', 'Pagamentos')}${item('/equipe/logs', 'list', 'Registro')}${ME.dev ? item('/salario/configurar', 'gear', 'Configurar') : ''}` : '';
-  return `${item('/ticket', 'chat', 'Meus tickets')}${item('/ticket/novo', 'plus', 'Novo ticket')}${staff}${boss}`;
+  const grupo = (titulo, itens) => `<h4>${titulo}</h4>${itens}`;
+  let html = grupo('Membro', item('/ticket', 'chat', 'Meus tickets') + item('/ticket/novo', 'plus', 'Novo ticket'));
+  if (ME.equipe) html += grupo('Funcionário', item('/equipe/tickets', 'inbox', 'Fila') + item('/salario', 'wallet', 'Meu salário'));
+  if (ME.chefe) html += grupo('Administrativa', item('/pagar-funcionario', 'send', 'Pagamentos') + item('/equipe/logs', 'list', 'Atendimentos') + item('/equipe/respostas', 'copy', 'Respostas'));
+  if (ME.dev) html += grupo('Dev e Dono', item('/dev/logs', 'list', 'Logs') + item('/dev/temas', 'star', 'Temas') + item('/dev/saude', 'check', 'Saúde') + item('/salario/configurar', 'gear', 'Salário'));
+  return html;
 }
 function shell() {
+  const voltar = `<a href="/app">${icon('back')}<span>Voltar ao Painel</span></a><a href="/academy/app">${icon('back')}<span>Voltar ao Academy</span></a>`;
   $('#root').innerHTML = `<div class="shell">
+    <div class="backbar">${voltar}</div>
     <aside class="side">
       <a class="brand" href="/ticket" data-link><img src="/assets/logo.svg" alt="">Atendimento</a>
       <nav aria-label="Menu">${menu()}</nav>
-      <div class="out"><a href="/app">${icon('back')}<span>Painel</span></a><a href="/academy/app">${icon('back')}<span>Academy</span></a></div>
+      <div class="out">${voltar}</div>
     </aside>
     <main id="view" tabindex="-1"></main>
   </div>`;

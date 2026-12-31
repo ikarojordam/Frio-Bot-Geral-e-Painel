@@ -97,6 +97,7 @@ module.exports = function createCommon(deps) {
         target: o.target ? String(o.target).slice(0, 120) : null,
         context: { ...(o.context || {}), ip_hash: req ? sha256(clientIp(req)).slice(0, 16) : undefined },
       }));
+      await deps.onAudit?.(category === 'seguranca' ? 'seguranca' : 'academy', String(action).slice(0, 80), o.system ? 'Sistema' : String(o.actorName || req?.admin?.nome || 'Visitante').slice(0, 80), (o.result || 'ok') === 'ok');
     } catch (e) { console.error('[ACADEMY AUDIT]', e.message); }
   }
 

@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="/assets/natal.css?v=1">
 <link rel="stylesheet" href="/assets/panel.css?v=1">
 <link rel="stylesheet" href="/assets/ui.css?v=1">
-<link rel="stylesheet" href="/assets/build.css?v=1">
+<link rel="stylesheet" href="/assets/build.css?v=2">
 </head>
 <body>
 <noscript><p style="padding:24px;color:#fff;font-family:sans-serif">Ative o JavaScript para usar o Frio Painel.</p></noscript>
@@ -106,69 +106,76 @@
   <aside class="sidebar" id="sidebar">
     <div class="nav-find"><i data-lucide="search"></i><input type="search" id="navFind" placeholder="Filtrar menu" aria-label="Filtrar menu" autocomplete="off"></div>
     <nav>
-      <div class="nav-group g-principal" data-group="principal">
-        <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="home"></i><span>Principal</span><i data-lucide="chevron-down" class="chev"></i></button>
+      <div class="nav-group g-membro" data-group="membro">
+        <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="home"></i><span>Membro</span><i data-lucide="chevron-down" class="chev"></i></button>
         <div class="nav-body"><div>
+          <p class="nav-sub">Início</p>
           <a class="nav-link active" data-nav="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
-          <a class="nav-link" data-nav="servers"><i data-lucide="server"></i><span>Meus Servidores</span></a>
           <a class="nav-link" data-nav="notifications"><i data-lucide="bell"></i><span>Notificações</span><span class="badge-dot hidden" id="navNotifBadge">0</span></a>
-        </div></div>
-      </div>
-      <div class="nav-group g-security" data-group="security">
-        <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="shield"></i><span>Frio Security</span><i data-lucide="chevron-down" class="chev"></i></button>
-        <div class="nav-body"><div>
-          <a class="nav-link hidden" data-nav="verif-dash" data-roles="dev,admin"><i data-lucide="shield-check"></i><span>Visão geral</span></a>
-          <a class="nav-link hidden" data-nav="verif-members" data-roles="dev,admin"><i data-lucide="users-round"></i><span>Membros verificados</span></a>
-          <a class="nav-link hidden" data-nav="verifs" data-roles="dev,admin"><i data-lucide="scroll-text"></i><span>Logs de verificação</span></a>
-          <a class="nav-link hidden" data-nav="kill-switch" data-roles="dev"><i data-lucide="siren"></i><span>Kill Switch</span></a>
-        </div></div>
-      </div>
-      <div class="nav-group g-tickets" data-group="tickets">
-        <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="ticket"></i><span>Frio Tickets</span><i data-lucide="chevron-down" class="chev"></i></button>
-        <div class="nav-body"><div>
-          <a class="nav-link hidden" data-nav="tickets-global" data-roles="dev,admin"><i data-lucide="ticket"></i><span>Tickets Global</span></a>
-        </div></div>
-      </div>
-      <div class="nav-group g-atendimento" data-group="atendimento">
-        <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="life-buoy"></i><span>Atendimento</span><i data-lucide="chevron-down" class="chev"></i></button>
-        <div class="nav-body"><div>
+          <a class="nav-link" data-nav="account"><i data-lucide="user"></i><span>Conta &amp; Sessões</span></a>
+          <p class="nav-sub">Suporte</p>
           <a class="nav-link" href="/ticket"><i data-lucide="message-square"></i><span>Meus tickets</span></a>
-          <a class="nav-link hidden" href="/equipe/tickets" data-roles="dev,admin,funcionario"><i data-lucide="inbox"></i><span>Fila de atendimento</span></a>
-          <a class="nav-link hidden" href="/salario" data-roles="dev,admin,funcionario"><i data-lucide="wallet"></i><span>Meu salário</span></a>
-          <a class="nav-link hidden" href="/pagar-funcionario" data-roles="dev,admin"><i data-lucide="send"></i><span>Pagar funcionários</span></a>
+          <a class="nav-link" href="/ticket/novo"><i data-lucide="plus-circle"></i><span>Abrir ticket</span></a>
+          <a class="nav-link" href="/academy/app"><i data-lucide="graduation-cap"></i><span>Frio Academy</span></a>
         </div></div>
       </div>
-      <div class="nav-group g-sallers" data-group="sallers">
-        <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="shopping-bag"></i><span>Frio Sallers</span><i data-lucide="chevron-down" class="chev"></i></button>
+      <div class="nav-group g-cliente" data-group="cliente">
+        <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="shopping-bag"></i><span>Cliente</span><i data-lucide="chevron-down" class="chev"></i></button>
         <div class="nav-body"><div>
-          <a class="nav-link hidden" data-nav="financial" data-roles="dev,admin"><i data-lucide="wallet"></i><span>Financeiro</span></a>
+          <p class="nav-sub hidden" data-roles="cliente,funcionario,admin,dev">Meus produtos</p>
+          <a class="nav-link hidden" data-nav="servers" data-roles="cliente,funcionario,admin,dev"><i data-lucide="server"></i><span>Meus Servidores</span></a>
+          <a class="nav-link hidden" data-nav="my-keys" data-roles="cliente,funcionario,admin,dev"><i data-lucide="key-round"></i><span>Minhas Keys</span></a>
         </div></div>
       </div>
-      <div class="nav-group g-licencas" data-group="licencas">
-        <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="key-round"></i><span>Licenças</span><i data-lucide="chevron-down" class="chev"></i></button>
+      <div class="nav-group g-funcionario" data-group="funcionario">
+        <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="headset"></i><span>Funcionário</span><i data-lucide="chevron-down" class="chev"></i></button>
         <div class="nav-body"><div>
-          <a class="nav-link" data-nav="my-keys"><i data-lucide="key-round"></i><span>Minhas Keys</span></a>
-          <a class="nav-link hidden" data-nav="keys" data-roles="dev,admin,funcionario"><i data-lucide="key"></i><span>Keys</span></a>
-          <a class="nav-link hidden" data-nav="packs" data-roles="dev"><i data-lucide="package"></i><span>Packs</span></a>
-          <a class="nav-link hidden" data-nav="force-premium" data-roles="dev"><i data-lucide="gem"></i><span>Force Premium</span></a>
+          <p class="nav-sub hidden" data-roles="funcionario,admin,dev">Atendimento</p>
+          <a class="nav-link hidden" href="/equipe/tickets" data-roles="funcionario,admin,dev"><i data-lucide="inbox"></i><span>Fila de atendimento</span></a>
+          <p class="nav-sub hidden" data-roles="funcionario,admin,dev">Financeiro</p>
+          <a class="nav-link hidden" href="/salario" data-roles="funcionario,admin,dev"><i data-lucide="wallet"></i><span>Meu salário</span></a>
+          <p class="nav-sub hidden" data-roles="funcionario,admin,dev">Licenças</p>
+          <a class="nav-link hidden" data-nav="keys" data-roles="funcionario,admin,dev"><i data-lucide="key"></i><span>Keys</span></a>
         </div></div>
       </div>
       <div class="nav-group g-admin" data-group="admin">
-        <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="settings"></i><span>Administração</span><i data-lucide="chevron-down" class="chev"></i></button>
+        <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="briefcase"></i><span>Administrativa</span><i data-lucide="chevron-down" class="chev"></i></button>
         <div class="nav-body"><div>
-          <a class="nav-link hidden" data-nav="dev-servers" data-roles="dev"><i data-lucide="radar"></i><span>Gerenciar Servidores</span></a>
-          <a class="nav-link hidden" data-nav="dev-server-search" data-roles="dev"><i data-lucide="search"></i><span>Buscar Servidor</span></a>
-          <a class="nav-link hidden" data-nav="usuarios" data-roles="dev"><i data-lucide="users"></i><span>Usuários</span></a>
-          <a class="nav-link hidden" data-nav="audit" data-roles="dev"><i data-lucide="scroll-text"></i><span>Auditoria</span></a>
-          <a class="nav-link hidden" data-nav="broadcast" data-roles="dev"><i data-lucide="megaphone"></i><span>Broadcast</span></a>
-          <a class="nav-link hidden" data-nav="maintenance" data-roles="dev"><i data-lucide="wrench"></i><span>Manutenção</span></a>
-          <a class="nav-link hidden" data-nav="backup" data-roles="dev"><i data-lucide="database"></i><span>Backup &amp; Sync</span></a>
+          <p class="nav-sub hidden" data-roles="admin,dev">Frio Security</p>
+          <a class="nav-link hidden" data-nav="verif-dash" data-roles="admin,dev"><i data-lucide="shield-check"></i><span>Visão geral</span></a>
+          <a class="nav-link hidden" data-nav="verif-members" data-roles="admin,dev"><i data-lucide="users-round"></i><span>Membros verificados</span></a>
+          <a class="nav-link hidden" data-nav="verifs" data-roles="admin,dev"><i data-lucide="scroll-text"></i><span>Logs de verificação</span></a>
+          <p class="nav-sub hidden" data-roles="admin,dev">Operação</p>
+          <a class="nav-link hidden" data-nav="tickets-global" data-roles="admin,dev"><i data-lucide="ticket"></i><span>Tickets Global</span></a>
+          <a class="nav-link hidden" href="/equipe/logs" data-roles="admin,dev"><i data-lucide="history"></i><span>Atendimentos</span></a>
+          <a class="nav-link hidden" href="/equipe/respostas" data-roles="admin,dev"><i data-lucide="message-square-quote"></i><span>Respostas prontas</span></a>
+          <p class="nav-sub hidden" data-roles="admin,dev">Financeiro</p>
+          <a class="nav-link hidden" data-nav="financial" data-roles="admin,dev"><i data-lucide="wallet"></i><span>Financeiro</span></a>
+          <a class="nav-link hidden" href="/pagar-funcionario" data-roles="admin,dev"><i data-lucide="send"></i><span>Pagar funcionários</span></a>
         </div></div>
       </div>
-      <div class="nav-group g-conta" data-group="conta">
-        <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="user"></i><span>Minha conta</span><i data-lucide="chevron-down" class="chev"></i></button>
+      <div class="nav-group g-dev" data-group="dev">
+        <button type="button" class="nav-section" aria-expanded="true"><i data-lucide="crown"></i><span>Dev e Dono</span><i data-lucide="chevron-down" class="chev"></i></button>
         <div class="nav-body"><div>
-          <a class="nav-link" data-nav="account"><i data-lucide="user"></i><span>Conta &amp; Sessões</span></a>
+          <p class="nav-sub hidden" data-roles="dev">Pessoas</p>
+          <a class="nav-link hidden" data-nav="usuarios" data-roles="dev"><i data-lucide="users"></i><span>Usuários</span></a>
+          <a class="nav-link hidden" data-nav="broadcast" data-roles="dev"><i data-lucide="megaphone"></i><span>Broadcast</span></a>
+          <p class="nav-sub hidden" data-roles="dev">Servidores</p>
+          <a class="nav-link hidden" data-nav="dev-servers" data-roles="dev"><i data-lucide="radar"></i><span>Gerenciar Servidores</span></a>
+          <a class="nav-link hidden" data-nav="dev-server-search" data-roles="dev"><i data-lucide="search"></i><span>Buscar Servidor</span></a>
+          <a class="nav-link hidden" data-nav="kill-switch" data-roles="dev"><i data-lucide="siren"></i><span>Kill Switch</span></a>
+          <p class="nav-sub hidden" data-roles="dev">Licenças</p>
+          <a class="nav-link hidden" data-nav="packs" data-roles="dev"><i data-lucide="package"></i><span>Packs</span></a>
+          <a class="nav-link hidden" data-nav="force-premium" data-roles="dev"><i data-lucide="gem"></i><span>Force Premium</span></a>
+          <p class="nav-sub hidden" data-roles="dev">Logs</p>
+          <a class="nav-link hidden" href="/dev/logs" data-roles="dev"><i data-lucide="scroll-text"></i><span>Logs e webhooks</span></a>
+          <a class="nav-link hidden" data-nav="audit" data-roles="dev"><i data-lucide="scroll-text"></i><span>Auditoria</span></a>
+          <p class="nav-sub hidden" data-roles="dev">Sistema</p>
+          <a class="nav-link hidden" href="/dev/temas" data-roles="dev"><i data-lucide="palette"></i><span>Temas automáticos</span></a>
+          <a class="nav-link hidden" href="/dev/saude" data-roles="dev"><i data-lucide="activity"></i><span>Saúde do sistema</span></a>
+          <a class="nav-link hidden" href="/salario/configurar" data-roles="dev"><i data-lucide="settings"></i><span>Configurar salário</span></a>
+          <a class="nav-link hidden" data-nav="maintenance" data-roles="dev"><i data-lucide="wrench"></i><span>Manutenção</span></a>
+          <a class="nav-link hidden" data-nav="backup" data-roles="dev"><i data-lucide="database"></i><span>Backup &amp; Sync</span></a>
         </div></div>
       </div>
     </nav>
@@ -1012,10 +1019,10 @@
 </footer>
 <script>document.querySelectorAll('.frio-current-year').forEach(function(el){el.textContent=new Date().getFullYear()});</script>
 
-<script src="/assets/natal.js?v=1" defer></script>
+<script src="/temas-config.js" defer></script><script src="/assets/temas.js" defer></script><script src="/assets/natal.js?v=2" defer></script>
 <script src="/assets/fx.js?v=9" defer></script>
 <script src="/assets/panel.js?v=1" defer></script>
-<script src="/assets/build.js?v=1" defer></script>
+<script src="/assets/build.js?v=2" defer></script>
 <script src="/assets/ui.js?v=1" defer></script>
 </body>
 </html>

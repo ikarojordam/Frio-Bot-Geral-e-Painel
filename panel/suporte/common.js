@@ -52,22 +52,11 @@ module.exports = function common(deps) {
     }
   };
 
-  // Só endereços de webhook do próprio Discord (impede usar o servidor para chamar outros lugares).
-  const WEBHOOK = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d{15,25}\/[\w-]{30,200}$/;
   async function config() {
     const row = await q(supaAdmin.from('salary_config').select('*').eq('id', 1).maybeSingle());
-    return row || { base_cents: 200, max_ticket_cents: 500, max_mes_cents: 50000, modo: 'equilibrada', webhook_tickets: null, webhook_salario: null };
+    return row || { base_cents: 200, max_ticket_cents: 500, max_mes_cents: 50000, modo: 'equilibrada' };
   }
-  async function webhook(kind, title, lines, link) {
-    try {
-      const url = (await config())[kind === 'salario' ? 'webhook_salario' : 'webhook_tickets'];
-      if (!url || !WEBHOOK.test(url)) return;
-      await fetch(url, {
-        method: 'POST', headers: { 'content-type': 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(3000),
-        body: JSON.stringify({ allowed_mentions: { parse: [] }, embeds: [{ title: String(title).slice(0, 200), description: lines.filter(Boolean).join('\n').slice(0, 1500), url: link || undefined, color: 0x3d6fd1, timestamp: now() }] }),
-      });
-    } catch (e) { console.error('[SUPORTE WEBHOOK]', e.message); }
-  }
+  const webhook = (kind, title, lines, link) => deps.registrar?.(kind === 'salario' ? 'pagamentos' : 'tickets', title, lines, link);
 
-  return { ...deps, STAFF, BOSS, BUCKET, HttpError, fail, q, str, random, now, guard, h, config, webhook, WEBHOOK };
+  return { ...deps, STAFF, BOSS, BUCKET, HttpError, fail, q, str, random, now, guard, h, config, webhook };
 };

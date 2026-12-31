@@ -1,6 +1,6 @@
-/* Frio — efeitos + tema de Natal (liga sozinho de 1/dez a 6/jan) */
+/* Frio — efeitos + enfeites de Natal */
 (function () {
-  var d = new Date(), natal = d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+  var natal = !!(window.FrioTema && window.FrioTema.id === 'natal'); /* datas e liga/desliga em temas.js */
   var root = document.documentElement, body = document.body;
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var small = matchMedia('(max-width:900px)').matches;

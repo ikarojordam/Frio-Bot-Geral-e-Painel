@@ -227,6 +227,25 @@ app.use((req, res, next) => {
   next();
 });
 
+// ── camadas extras de proteção ──
+// 1) caminhos que só robôs de invasão procuram
+app.use((req, res, next) => (/(^|\/)(\.env|\.git|wp-admin|wp-login|phpmyadmin|xmlrpc)|\.(php|asp|aspx|jsp|cgi)$/i.test(req.path) ? res.status(404).end() : next()));
+// 2) teto de pedidos por endereço (contra abuso em massa)
+app.use('/api', (req, res, next) => {
+  if (hitBucket(`api:${clientIp(req)}`, 600, 60 * 1000)) return next();
+  res.setHeader('Retry-After', 60);
+  return res.status(429).json({ ok: false, error: 'Muitas requisições. Aguarde.' });
+});
+// 3) nenhum outro site pode mandar alterações usando a sessão do navegador
+app.use('/api', (req, res, next) => {
+  const origin = req.headers.origin;
+  if (!origin || ['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  let host = null;
+  try { host = new URL(origin).host; } catch {}
+  if (host && host === (req.headers['x-forwarded-host'] || req.headers.host)) return next();
+  return res.status(403).json({ ok: false, error: 'Origem não permitida.' });
+});
+
 // Respostas privadas da API nunca devem ficar em cache (navegador/proxy)
 app.use((req, res, next) => {
   if (req.path.startsWith('/api/')) res.setHeader('Cache-Control', 'no-store');
@@ -381,6 +400,7 @@ function sanitizeAuditPayload(payload) {
   }
   return safe;
 }
+let sistema = null;
 async function audit(req, action, opts = {}) {
   try {
     req._audited = true;
@@ -403,6 +423,7 @@ async function audit(req, action, opts = {}) {
       duration_ms: Number.isFinite(opts.duration_ms) ? opts.duration_ms : null,
     };
     await supaAdmin.from('site_audit_log').insert(row);
+    await sistema?.doAudit(row);
     if (isSensitiveAction(action)) {
       setImmediate(() => notifyDevsRealtime(action, row).catch(() => {}));
     }
@@ -2893,13 +2914,19 @@ app.get('/api/cron/cleanup', async (req, res) => {
 
 // Frio Academy (área separada em /academy — não altera o painel)
 require('./academy')(app, {
+  onAudit: (...evento) => sistema?.doAcademy(...evento),
   supaAdmin, requireAuth, csrfProtect, rateLimit, hitBucket, bucketCount, newAuthClient, createSession, revokeSupabaseToken,
   deleteSessionByToken, invalidateAuthCache, setAuthCookies, setCsrfCookie, clearAuthCookies, ttlFor, dcRead, DC_REG_COOKIE,
   isValidEmail, isValidDiscordId, sha256, extractCtx, clientIp, safeSearch, csvCell, baseUrl, supabaseUrl: SUPABASE_URL,
 });
 
+// Dev e Dono: logs, webhooks, temas e saúde
+const paginaInterna = require('./suporte/pagina')(SUPABASE_URL);
+sistema = require('./sistema')(app, { supaAdmin, requireAuth, csrfProtect, rateLimit, audit, page: paginaInterna });
+
 // Suporte (tickets) e salário da equipe
 suporte = require('./suporte')(app, {
+  audit, registrar: sistema.registrar, page: paginaInterna,
   supaAdmin, requireAuth, csrfProtect, rateLimit, newAuthClient, sha256, notify, baseUrl,
   discordToken: DISCORD_TOKEN, supabaseUrl: SUPABASE_URL,
 });
@@ -2924,6 +2951,7 @@ Disallow: /app
 Disallow: /academy/app
 Disallow: /academy/entrar
 Disallow: /ticket
+Disallow: /dev/
 Disallow: /equipe/
 Disallow: /salario
 Disallow: /pagar-
