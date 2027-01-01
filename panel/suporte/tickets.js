@@ -5,17 +5,20 @@ const { medir, avaliar } = require('./regras');
 const TIPOS = ['duvida', 'problema', 'outro'];
 const ASSUNTOS = { security: 'Frio Security', tickets: 'Frio Tickets', sallers: 'Frio Sallers', academy: 'Frio Academy', conta: 'Conta e acesso', outro: 'Outro' };
 const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
-const MAX_ABERTOS = 3;
 const MAX_ARQUIVOS = 5;
 const MAX_ARQUIVOS_TICKET = 30;
-const REABRIR_MS = 3 * 24 * 60 * 60 * 1000;
-const GUARDAR_ANEXOS_MS = 30 * 24 * 60 * 60 * 1000;
 const ONLINE_MS = 45 * 1000;
 const HORA = 60 * 60 * 1000;
+const DIA = 24 * HORA;
 
 module.exports = function tickets(app, c) {
   const { supaAdmin, q, h, fail, str, random, now, guard, rateLimit, STAFF, BOSS, BUCKET, webhook, baseUrl, sha256, notify, discordToken } = c;
   const api = '/api/suporte';
+  // limites e assuntos vêm da Central do Site
+  const site = async () => ({ tickets_abertos: true, max_abertos: 3, dias_reabrir: 3, dias_anexos: 30, ...(c.site ? await c.site() : {}) });
+  const assuntos = async () => (await site()).assuntos || ASSUNTOS;
+  let nomes = ASSUNTOS; // nomes para exibir, inclusive de assuntos já removidos
+  const atualizarNomes = async () => { nomes = { ...ASSUNTOS, ...(await assuntos()) }; };
   const G = guard();
   const S = guard(STAFF);
   const isStaff = (req) => STAFF.includes(req.admin.role);
@@ -70,7 +73,7 @@ module.exports = function tickets(app, c) {
 
   app.get(`${api}/me`, G, h(async (req) => {
     await presente(req);
-    return { me: { id: req.user.id, nome: nome(req), equipe: isStaff(req), chefe: BOSS.includes(req.admin.role), dev: req.admin.role === 'dev' }, assuntos: ASSUNTOS, equipe_online: await online() };
+    return { me: { id: req.user.id, nome: nome(req), equipe: isStaff(req), chefe: BOSS.includes(req.admin.role), dev: req.admin.role === 'dev' }, assuntos: await assuntos(), equipe_online: await online() };
   }));
 
   // ── abrir e listar os meus ──
@@ -86,7 +89,10 @@ module.exports = function tickets(app, c) {
   app.post(`${api}/tickets`, G, rateLimit(10, HORA), h(async (req) => {
     const b = req.body || {};
     if (!TIPOS.includes(b.tipo)) fail(400, 'Escolha o tipo.');
-    if (!Object.hasOwn(ASSUNTOS, b.assunto)) fail(400, 'Escolha o assunto.');
+    const cfg = await site();
+    if (!cfg.tickets_abertos && !isStaff(req)) fail(403, 'A abertura de tickets está pausada no momento.');
+    await atualizarNomes();
+    if (!Object.hasOwn(await assuntos(), b.assunto)) fail(400, 'Escolha o assunto.');
     const texto = str(b.texto, 1500, 20, 'Explicação');
     const discordId = String(req.admin.discord_id || '');
     if (!/^\d{15,25}$/.test(discordId)) fail(400, 'Conecte sua conta do Discord antes de abrir um ticket.');
@@ -94,23 +100,24 @@ module.exports = function tickets(app, c) {
     if (arquivos.length > MAX_ARQUIVOS) fail(400, `Máximo de ${MAX_ARQUIVOS} arquivos.`);
     const anexos = arquivos.map((a) => anexoDe(req, a));
     const abertos = await q(supaAdmin.from('site_tickets').select('id').eq('user_id', req.user.id).in('status', ['aberto', 'atendimento']));
-    if (abertos.length >= MAX_ABERTOS) fail(409, `Você já tem ${MAX_ABERTOS} tickets abertos. Encerre um antes de abrir outro.`);
+    if (abertos.length >= cfg.max_abertos) fail(409, `Você já tem ${abertos.length} ticket(s) aberto(s). Encerre um antes de abrir outro.`);
     const [t] = await q(supaAdmin.from('site_tickets').insert({
       token: random(24), tipo: b.tipo, assunto: b.assunto, texto, user_id: req.user.id, user_nome: nome(req),
       user_avatar: await avatarDiscord(discordId), discord_id: discordId,
     }).select('*'));
     if (anexos.length) await q(supaAdmin.from('site_ticket_msgs').insert(anexos.map((a) => ({ ticket_id: t.id, autor_id: req.user.id, autor_nome: nome(req), equipe: false, texto: null, ...a }))));
     await evento(t, req, 'abriu');
-    await webhook('tickets', `Novo ticket #${t.numero}`, [`**${ASSUNTOS[t.assunto]}** · ${t.tipo}`, `Por ${nome(req)}`], `${baseUrl()}${caminho(t)}`);
+    await webhook('tickets', `Novo ticket #${t.numero}`, [`**${nomes[t.assunto] || t.assunto}** · ${t.tipo}`, `Por ${nome(req)}`], `${baseUrl()}${caminho(t)}`);
     return { url: caminho(t) };
   }));
 
   const resumo = (t) => ({
-    numero: Number(t.numero), tipo: t.tipo, assunto: ASSUNTOS[t.assunto] || t.assunto, status: t.status, url: caminho(t),
+    numero: Number(t.numero), tipo: t.tipo, assunto: nomes[t.assunto] || t.assunto, status: t.status, url: caminho(t),
     resumo: t.texto.slice(0, 140), nome: t.user_nome, atendente: t.atendente_nome, atualizado: t.updated_at, criado: t.created_at, nota: t.nota,
   });
 
   app.get(`${api}/tickets`, G, h(async (req) => {
+    await atualizarNomes();
     await autoFechar();
     const rows = await q(supaAdmin.from('site_tickets').select('*').eq('user_id', req.user.id).order('updated_at', { ascending: false }).limit(50));
     return { tickets: rows.map(resumo) };
@@ -118,6 +125,7 @@ module.exports = function tickets(app, c) {
 
   app.get(`${api}/equipe/tickets`, S, h(async (req) => {
     await presente(req);
+    await atualizarNomes();
     await autoFechar();
     const aba = String(req.query.aba || 'novos');
     let query = supaAdmin.from('site_tickets').select('*');
@@ -145,7 +153,8 @@ module.exports = function tickets(app, c) {
   app.get(`${api}/tickets/:token`, G, rateLimit(90, 60 * 1000), h(async (req) => {
     await presente(req);
     let t = await achar(req);
-    if (t.status === 'resolvido' && Date.now() - new Date(t.resolvido_em) > REABRIR_MS) t = await fechar(null, t);
+    await atualizarNomes();
+    if (t.status === 'resolvido' && Date.now() - new Date(t.resolvido_em) > (await site()).dias_reabrir * DIA) t = await fechar(null, t);
     const after = Math.max(0, Math.floor(Number(req.query.after) || 0));
     const rows = await q(supaAdmin.from('site_ticket_msgs').select('*').eq('ticket_id', t.id).gt('id', after).order('id', { ascending: true }).limit(200));
     const msgs = [];
@@ -157,7 +166,7 @@ module.exports = function tickets(app, c) {
     }
     const out = {
       ticket: {
-        numero: Number(t.numero), tipo: t.tipo, assunto: ASSUNTOS[t.assunto] || t.assunto, texto: t.texto, status: t.status, nota: t.nota,
+        numero: Number(t.numero), tipo: t.tipo, assunto: nomes[t.assunto] || t.assunto, texto: t.texto, status: t.status, nota: t.nota,
         criado: t.created_at, atendente: t.atendente_nome, dono: t.user_id === req.user.id, meu_atendimento: t.atendente_id === req.user.id,
         anexos_apagados: t.anexos_apagados, pode_reabrir: t.status === 'resolvido',
       },
@@ -218,7 +227,7 @@ module.exports = function tickets(app, c) {
   }
 
   async function autoFechar() {
-    const limite = new Date(Date.now() - REABRIR_MS).toISOString();
+    const limite = new Date(Date.now() - (await site()).dias_reabrir * DIA).toISOString();
     const rows = await q(supaAdmin.from('site_tickets').select('*').eq('status', 'resolvido').lt('resolvido_em', limite).limit(10));
     for (const t of rows) await fechar(null, t);
   }
@@ -249,7 +258,7 @@ module.exports = function tickets(app, c) {
       const rows = await q(supaAdmin.from('site_tickets').update({ status: 'resolvido', resolvido_em: now(), updated_at: now() }).eq('id', t.id).eq('status', 'atendimento').select('id'));
       if (!rows.length) fail(409, 'Este ticket não está em atendimento.');
       await evento(t, req, 'marcou como resolvido');
-      await notify(t.user_id, 'system', `Ticket #${t.numero} resolvido`, 'Confira a resposta. Você tem 3 dias para reabrir.');
+      await notify(t.user_id, 'system', `Ticket #${t.numero} resolvido`, `Confira a resposta. Você tem ${(await site()).dias_reabrir} dia(s) para reabrir.`);
     } else if (acao === 'reabrir') {
       if (t.user_id !== req.user.id) fail(403, 'Só quem abriu pode reabrir.');
       const rows = await q(supaAdmin.from('site_tickets').update({ status: t.atendente_id ? 'atendimento' : 'aberto', resolvido_em: null, reaberturas: t.reaberturas + 1, updated_at: now() }).eq('id', t.id).eq('status', 'resolvido').select('id'));
@@ -278,11 +287,12 @@ module.exports = function tickets(app, c) {
   // conversa em texto para baixar (dono e equipe)
   app.get(`${api}/tickets/:token/historico`, G, rateLimit(10, 60 * 1000), h(async (req, res) => {
     const t = await achar(req);
+    await atualizarNomes();
     const msgs = await q(supaAdmin.from('site_ticket_msgs').select('*').eq('ticket_id', t.id).order('id', { ascending: true }).limit(2000));
     const eventos = await q(supaAdmin.from('site_ticket_events').select('*').eq('ticket_id', t.id).order('created_at', { ascending: true }).limit(200));
     const d = (x) => new Date(x).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
     const txt = [
-      `Frio · Ticket #${t.numero} · ${ASSUNTOS[t.assunto] || t.assunto} (${t.tipo})`,
+      `Frio · Ticket #${t.numero} · ${nomes[t.assunto] || t.assunto} (${t.tipo})`,
       `Aberto por ${t.user_nome} em ${d(t.created_at)}`, `Atendente: ${t.atendente_nome || '—'} · Situação: ${t.status}${t.nota ? ` · Nota ${t.nota}` : ''}`,
       '', t.texto, '', '— Conversa —',
       ...msgs.map((m) => `[${d(m.created_at)}] ${m.autor_nome}${m.equipe ? ' (equipe)' : ''}: ${m.texto || ''}${m.anexo_path ? ' [arquivo]' : ''}`),
@@ -305,14 +315,14 @@ module.exports = function tickets(app, c) {
   // limpeza diária: fecha os resolvidos antigos e apaga anexos de tickets fechados há mais de 30 dias
   async function limpar() {
     await autoFechar();
-    const limite = new Date(Date.now() - GUARDAR_ANEXOS_MS).toISOString();
+    const limite = new Date(Date.now() - (await site()).dias_anexos * DIA).toISOString();
     const rows = await q(supaAdmin.from('site_tickets').select('id').eq('status', 'fechado').eq('anexos_apagados', false).lt('fechado_em', limite).limit(50));
     for (const t of rows) {
       const files = (await q(supaAdmin.from('site_ticket_msgs').select('anexo_path').eq('ticket_id', t.id).gt('anexo_path', ''))).map((m) => m.anexo_path);
       if (files.length) {
         const { error } = await supaAdmin.storage.from(BUCKET).remove(files);
         if (error) { console.error('[TICKET LIMPEZA]', error.message); continue; }
-        await q(supaAdmin.from('site_ticket_msgs').update({ anexo_path: null, texto: '[arquivo apagado após 30 dias]' }).eq('ticket_id', t.id).gt('anexo_path', ''));
+        await q(supaAdmin.from('site_ticket_msgs').update({ anexo_path: null, texto: '[arquivo apagado pela limpeza automática]' }).eq('ticket_id', t.id).gt('anexo_path', ''));
       }
       await q(supaAdmin.from('site_tickets').update({ anexos_apagados: true }).eq('id', t.id));
     }

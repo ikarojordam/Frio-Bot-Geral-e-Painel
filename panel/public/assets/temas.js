@@ -68,10 +68,24 @@
   }
   if (typeof module === 'object' && module.exports) { module.exports = { TEMAS: TEMAS, ativo: ativo }; return; }
 
+  var doc = root.document, html = doc.documentElement;
+  /* aviso global definido na Central do Site */
+  var aviso = root.FRIO_TEMAS && root.FRIO_TEMAS.aviso;
+  function avisar() {
+    var chave = 'frio_aviso', el = doc.createElement('div');
+    try { if (sessionStorage.getItem(chave) === aviso) return; } catch (e) {}
+    el.setAttribute('role', 'status');
+    el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(84px,env(safe-area-inset-bottom));z-index:1500;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 24px);padding:10px 14px;border-radius:12px;background:#16213a;border:1px solid #3b82f6;color:#eef3ff;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.45)';
+    var txt = doc.createElement('span'); txt.textContent = aviso; el.appendChild(txt);
+    var x = doc.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Fechar aviso');
+    x.style.cssText = 'background:none;border:0;color:inherit;font-size:15px;cursor:pointer';
+    x.onclick = function () { try { sessionStorage.setItem(chave, aviso); } catch (e) {} el.remove(); };
+    el.appendChild(x); doc.body.appendChild(el);
+  }
+  if (aviso) { if (doc.body) avisar(); else doc.addEventListener('DOMContentLoaded', avisar); }
   var tema = ativo(root.FRIO_TEMAS);
   root.FrioTema = tema;
   if (!tema) return;
-  var doc = root.document, html = doc.documentElement;
   var academy = location.pathname.indexOf('/academy') === 0;
   var cor = academy ? tema.cor2 : tema.cor;
   html.dataset.tema = tema.id;

@@ -32,6 +32,13 @@ function categoria(action) {
 // pedidos da Academy que deram certo já aparecem no registro próprio dela
 const repetido = (r) => r.success !== false && /^(POST|PUT|PATCH|DELETE)_\/api\/academy/.test(r.action);
 const daAcademy = (categoriaOriginal, action) => (categoriaOriginal === 'seguranca' ? 'seguranca' : categoria(action) === 'acessos' ? 'acessos' : 'academy');
+const ASSUNTOS = { security: 'Frio Security', tickets: 'Frio Tickets', sallers: 'Frio Sallers', academy: 'Frio Academy', conta: 'Conta e acesso', outro: 'Outro' };
+const PADRAO = {
+  aviso_ativo: false, aviso_texto: '', cadastro_aberto: true, tickets_abertos: true,
+  max_abertos: 3, dias_reabrir: 3, dias_anexos: 30, assuntos: ASSUNTOS, tentativas_login: 8, minutos_bloqueio: 15,
+};
+const NUMEROS = { max_abertos: [1, 10, 'Tickets abertos por pessoa'], dias_reabrir: [1, 30, 'Dias para reabrir'], dias_anexos: [7, 365, 'Dias para guardar anexos'], tentativas_login: [3, 20, 'Tentativas de login'], minutos_bloqueio: [5, 120, 'Minutos de bloqueio'] };
+const slug = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
 const mascarar = (email) => String(email || '').replace(/^(.)[^@]*(@.*)$/, '$1***$2');
 
 module.exports = function sistema(app, deps) {
@@ -79,13 +86,39 @@ module.exports = function sistema(app, deps) {
   };
   const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
   const q = async (query) => { const r = await query; if (r.error) throw new Error(r.error.message); return r.count ?? r.data; };
-  const DEV = guard(['dev']);
+  const GESTAO = guard(['dev', 'admin']); // Dono, Dev e Administrador
   const EQUIPE = guard(['dev', 'admin', 'funcionario']);
-  const CHEFE = guard(['dev', 'admin']);
   const api = '/api/sistema';
 
+  const site = async () => ({ ...PADRAO, ...(await ler('site', {})) });
+
+  // ── configurações gerais do site ──
+  app.get(`${api}/site`, GESTAO, h(async () => ({ site: await site() })));
+  app.put(`${api}/site`, GESTAO, rateLimit(60, 60 * 60 * 1000), h(async (req) => {
+    const b = req.body || {};
+    const novo = await site();
+    for (const k of ['aviso_ativo', 'cadastro_aberto', 'tickets_abertos']) if (b[k] !== undefined) novo[k] = b[k] === true;
+    if (b.aviso_texto !== undefined) novo.aviso_texto = String(b.aviso_texto).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
+    for (const [k, [min, max, nome]] of Object.entries(NUMEROS)) {
+      if (b[k] === undefined) continue;
+      const n = Number(b[k]);
+      if (!Number.isInteger(n) || n < min || n > max) fail(`${nome}: use um número de ${min} a ${max}.`);
+      novo[k] = n;
+    }
+    if (b.assuntos !== undefined) {
+      const nomes = (Array.isArray(b.assuntos) ? b.assuntos : []).map((x) => String(x).trim().slice(0, 40)).filter(Boolean).slice(0, 15);
+      if (!nomes.length) fail('Deixe pelo menos um assunto.');
+      // mantém o código dos assuntos que já existiam, para os tickets antigos continuarem certos
+      const antigos = new Map(Object.entries({ ...ASSUNTOS, ...novo.assuntos }).map(([k, v]) => [v, k]));
+      novo.assuntos = Object.fromEntries(nomes.map((nome, i) => [antigos.get(nome) || slug(nome) || `assunto-${i + 1}`, nome]));
+    }
+    await gravar('site', novo);
+    await audit(req, 'configuracao_do_site_alterada', { metadata: { reason: Object.keys(b).join(',') } });
+    return { site: novo };
+  }));
+
   // ── logs ──
-  app.get(`${api}/logs`, DEV, rateLimit(120, 60 * 1000), h(async (req) => {
+  app.get(`${api}/logs`, GESTAO, rateLimit(120, 60 * 1000), h(async (req) => {
     const cat = Object.hasOwn(CATEGORIAS, req.query.cat) ? req.query.cat : '';
     const antes = Number.isFinite(Date.parse(req.query.antes)) ? new Date(req.query.antes).toISOString() : new Date(Date.now() + 60000).toISOString();
     const busca = String(req.query.busca || '').toLowerCase().slice(0, 60);
@@ -107,11 +140,11 @@ module.exports = function sistema(app, deps) {
   }));
 
   // o endereço do webhook nunca volta para o navegador
-  app.get(`${api}/webhooks`, DEV, h(async () => {
+  app.get(`${api}/webhooks`, GESTAO, h(async () => {
     const w = await ler('webhooks', {});
     return { categorias: Object.entries(CATEGORIAS).map(([id, nome]) => ({ id, nome, final: w[id] ? w[id].slice(-6) : null })) };
   }));
-  app.put(`${api}/webhooks`, DEV, rateLimit(30, 60 * 60 * 1000), h(async (req) => {
+  app.put(`${api}/webhooks`, GESTAO, rateLimit(30, 60 * 60 * 1000), h(async (req) => {
     const { categoria: cat, url } = req.body || {};
     if (!Object.hasOwn(CATEGORIAS, cat)) fail('Categoria inválida.');
     const w = { ...(await ler('webhooks', {})) };
@@ -128,13 +161,17 @@ module.exports = function sistema(app, deps) {
     const cfg = await ler('temas', { ativo: true, off: [] }).catch(() => ({}));
     res.type('application/javascript');
     res.setHeader('Cache-Control', 'public, max-age=60');
-    res.send(`window.FRIO_TEMAS=${JSON.stringify({ ativo: cfg.ativo !== false, off: (cfg.off || []).filter((x) => TEMAS.some((t) => t.id === x)) })};`);
+    const geral = await site().catch(() => PADRAO);
+    res.send(`window.FRIO_TEMAS=${JSON.stringify({
+      ativo: cfg.ativo !== false, off: (cfg.off || []).filter((x) => TEMAS.some((t) => t.id === x)),
+      aviso: geral.aviso_ativo ? geral.aviso_texto : '',
+    }).replace(/</g, '\\u003c')};`);
   });
-  app.get(`${api}/temas`, DEV, h(async () => {
+  app.get(`${api}/temas`, GESTAO, h(async () => {
     const cfg = await ler('temas', { ativo: true, off: [] });
     return { ativo: cfg.ativo !== false, agora: ativo(cfg)?.id || null, temas: TEMAS.map((t) => ({ id: t.id, emoji: t.emoji, nome: t.nome, cor: t.cor, cor2: t.cor2, quando: t.quando, ligado: !(cfg.off || []).includes(t.id) })) };
   }));
-  app.put(`${api}/temas`, DEV, rateLimit(60, 60 * 1000), h(async (req) => {
+  app.put(`${api}/temas`, GESTAO, rateLimit(60, 60 * 1000), h(async (req) => {
     const off = (Array.isArray(req.body?.off) ? req.body.off : []).filter((x) => TEMAS.some((t) => t.id === x));
     await gravar('temas', { ativo: req.body?.ativo !== false, off: [...new Set(off)] });
     await audit(req, 'temas_alterados', {});
@@ -143,7 +180,7 @@ module.exports = function sistema(app, deps) {
 
   // ── respostas prontas ──
   app.get(`${api}/respostas`, EQUIPE, h(async () => ({ respostas: await ler('respostas', RESPOSTAS) })));
-  app.put(`${api}/respostas`, CHEFE, rateLimit(30, 60 * 60 * 1000), h(async (req) => {
+  app.put(`${api}/respostas`, GESTAO, rateLimit(30, 60 * 60 * 1000), h(async (req) => {
     const lista = (Array.isArray(req.body?.respostas) ? req.body.respostas : []).map((x) => String(x).trim().slice(0, 500)).filter(Boolean).slice(0, 30);
     await gravar('respostas', lista);
     await audit(req, 'respostas_prontas_alteradas', {});
@@ -151,7 +188,7 @@ module.exports = function sistema(app, deps) {
   }));
 
   // ── saúde do sistema (só diz se está configurado; nunca mostra valores) ──
-  app.get(`${api}/saude`, DEV, rateLimit(30, 60 * 1000), h(async () => {
+  app.get(`${api}/saude`, GESTAO, rateLimit(30, 60 * 1000), h(async () => {
     const dia = new Date(Date.now() - 86400000).toISOString();
     const conta = async (tabela, f = (x) => x) => {
       const r = await f(supaAdmin.from(tabela).select('*', { count: 'exact', head: true }));
@@ -179,10 +216,13 @@ module.exports = function sistema(app, deps) {
     };
   }));
 
-  app.get(['/dev/logs', '/dev/temas', '/dev/saude', '/equipe/respostas'], deps.page);
+  app.get(['/central', '/central/:aba'], deps.page);
+  // endereços antigos levam para a Central
+  for (const [de, para] of Object.entries({ '/dev/logs': 'logs', '/dev/temas': 'aparencia', '/dev/saude': 'visao', '/equipe/respostas': 'atendimento', '/salario/configurar': 'atendimento' })) app.get(de, (req, res) => res.redirect(`/central/${para}`));
 
   return {
     registrar,
+    site,
     doAudit: (row) => (repetido(row) ? null : registrar(categoria(row.action), row.action, [
       row.actor_email ? `Por ${mascarar(row.actor_email)}` : null, row.success === false ? `Falhou${row.error_reason ? `: ${row.error_reason}` : ''}` : null,
     ])),

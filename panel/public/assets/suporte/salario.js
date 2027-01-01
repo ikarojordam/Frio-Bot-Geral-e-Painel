@@ -120,16 +120,15 @@ route(/^\/pagar-salario\/([\w-]{20,60})$/, async (view, [code]) => {
   };
 });
 
-route(/^\/salario\/configurar$/, async (view) => {
-  if (!ME.dev) throw new Error('Área restrita ao dev.');
+async function abaSalario(view) {
   const { config: c, regras } = await api('/api/suporte/config');
   const real = (v) => (v / 100).toFixed(2);
-  view.innerHTML = `<header class="head"><h1>Configurar salário</h1></header><div class="cols"><section class="card"><form>
+  view.innerHTML = `<h2>Pagamento por ticket</h2><div class="cols"><section class="card"><form>
       <label>Valor por ticket (R$)<input name="base" type="number" min="0" step="0.01" value="${real(c.base)}" required></label>
       <label>Máximo por ticket (R$)<input name="max_ticket" type="number" min="0" step="0.01" value="${real(c.max_ticket)}" required></label>
       <label>Máximo por pessoa no mês (R$)<input name="max_mes" type="number" min="0" step="0.01" value="${real(c.max_mes)}" required></label>
       <label>Modo de avaliação<select name="modo">${['rigorosa', 'equilibrada', 'generosa'].map((m) => `<option value="${m}" ${c.modo === m ? 'selected' : ''}>${m[0].toUpperCase() + m.slice(1)}</option>`).join('')}</select></label>
-      <p class="muted">Os webhooks ficam em <a href="/dev/logs" data-link>Logs</a>.</p>
+      <p class="muted">Os webhooks ficam em <a href="/central/logs" data-link>Logs</a>.</p>
       <button class="btn">Salvar</button></form></section>
     <section class="card"><h3>Regras da avaliação (${regras.length})</h3><p class="muted">São regras fixas, não um modelo de IA. O valor sugerido só vale depois que alguém aprova.</p>${regrasHtml(regras)}</section></div>`;
   $('form', view).onsubmit = (e) => {
@@ -138,4 +137,4 @@ route(/^\/salario\/configurar$/, async (view) => {
     for (const k of ['base', 'max_ticket', 'max_mes']) b[k] = Math.round(Number(b[k]) * 100);
     act($('button', e.target), async () => { await api('/api/suporte/config', { method: 'PUT', body: b }); toast('Configuração salva.'); render(); });
   };
-});
+}

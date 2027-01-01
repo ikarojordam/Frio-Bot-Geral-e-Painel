@@ -745,14 +745,16 @@ app.post('/api/auth/login', rateLimit(10, 15 * 60 * 1000), async (req, res) => {
     // Limite por conta (só conta FALHAS): trocar o IP (cabeçalho forjado) não permite tentar senhas à vontade,
     // e logins bem-sucedidos não gastam a cota.
     const emailKey = `login-email:${emailNorm}`;
-    if (bucketCount(emailKey, 15 * 60 * 1000) >= 8) {
-      res.setHeader('Retry-After', 900);
+    const limites = sistema ? await sistema.site() : { tentativas_login: 8, minutos_bloqueio: 15 };
+    const janela = limites.minutos_bloqueio * 60 * 1000;
+    if (bucketCount(emailKey, janela) >= limites.tentativas_login) {
+      res.setHeader('Retry-After', janela / 1000);
       return res.status(429).json({ ok: false, error: 'Muitas tentativas para este e-mail. Aguarde alguns minutos.' });
     }
 
     const { data, error } = await newAuthClient().auth.signInWithPassword({ email: emailNorm, password });
     if (error) {
-      hitBucket(emailKey, Infinity, 15 * 60 * 1000);
+      hitBucket(emailKey, Infinity, janela);
       const msg = String(error.message || '').toLowerCase();
       let reason = 'invalid_credentials';
       if (msg.includes('not confirmed')) reason = 'email_not_confirmed';
@@ -1108,6 +1110,7 @@ app.get('/api/auth/me', requireAuth, async (req, res) => {
 app.post('/api/auth/register', rateLimit(5, 60 * 60 * 1000), async (req, res) => {
   try {
     const { email, password, discord_id, username } = req.body || {};
+    if (sistema && !(await sistema.site()).cadastro_aberto) return res.status(403).json({ ok: false, error: 'Novos cadastros estão fechados no momento.' });
 
     if (!isValidEmail(email)) return res.status(400).json({ ok: false, error: 'E-mail inválido' });
     if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ ok: false, error: 'Senha deve ter 8+ caracteres' });
@@ -2926,7 +2929,7 @@ sistema = require('./sistema')(app, { supaAdmin, requireAuth, csrfProtect, rateL
 
 // Suporte (tickets) e salário da equipe
 suporte = require('./suporte')(app, {
-  audit, registrar: sistema.registrar, page: paginaInterna,
+  audit, registrar: sistema.registrar, site: sistema.site, page: paginaInterna,
   supaAdmin, requireAuth, csrfProtect, rateLimit, newAuthClient, sha256, notify, baseUrl,
   discordToken: DISCORD_TOKEN, supabaseUrl: SUPABASE_URL,
 });

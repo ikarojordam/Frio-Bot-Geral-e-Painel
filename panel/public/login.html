@@ -247,7 +247,7 @@
   // Volta para onde a pessoa estava (só telas do próprio atendimento, nunca outro site)
   function destino() {
     const n = new URLSearchParams(location.search).get('next') || '';
-    return /^\/(ticket|equipe|dev|salario|pagar-funcionario|pagar-salario)(\/[\w\-\/]*)?$/.test(n) ? n : '/app';
+    return /^\/(ticket|equipe|dev|central|salario|pagar-funcionario|pagar-salario)(\/[\w\-\/]*)?$/.test(n) ? n : '/app';
   }
 
   // ═══ Se já está logado, redireciona ═══

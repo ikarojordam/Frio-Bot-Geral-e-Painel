@@ -114,8 +114,7 @@ function menu() {
   const grupo = (titulo, itens) => `<h4>${titulo}</h4>${itens}`;
   let html = grupo('Membro', item('/ticket', 'chat', 'Meus tickets') + item('/ticket/novo', 'plus', 'Novo ticket'));
   if (ME.equipe) html += grupo('Funcionário', item('/equipe/tickets', 'inbox', 'Fila') + item('/salario', 'wallet', 'Meu salário'));
-  if (ME.chefe) html += grupo('Administrativa', item('/pagar-funcionario', 'send', 'Pagamentos') + item('/equipe/logs', 'list', 'Atendimentos') + item('/equipe/respostas', 'copy', 'Respostas'));
-  if (ME.dev) html += grupo('Dev e Dono', item('/dev/logs', 'list', 'Logs') + item('/dev/temas', 'star', 'Temas') + item('/dev/saude', 'check', 'Saúde') + item('/salario/configurar', 'gear', 'Salário'));
+  if (ME.chefe) html += grupo('Administrativa', item('/pagar-funcionario', 'send', 'Pagamentos') + item('/equipe/logs', 'list', 'Atendimentos') + item('/central', 'gear', 'Central do Site'));
   return html;
 }
 function shell() {
@@ -140,7 +139,7 @@ async function render() {
   view.className = 'view';
   view.innerHTML = '<div class="skeleton"><i></i><i></i><i></i></div>';
   $('#view').replaceChildren(view);
-  $$('.side nav a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === path));
+  $$('.side nav a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === path || (a.getAttribute('href') === '/central' && path.startsWith('/central'))));
   $('.side nav a.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   window.scrollTo(0, 0);
   try {

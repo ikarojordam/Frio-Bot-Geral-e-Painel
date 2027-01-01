@@ -181,3 +181,10 @@ h4{grid-column:1/-1}
   .toasts{left:16px;bottom:84px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.tabs a{flex:none;padding:9px 15px;border-radius:99px;border:1px solid var(--line);color:var(--dim);font-weight:600;font-size:13.5px;transition:background .25s,color .2s}
+.tabs a.on{background:var(--blue2);border-color:transparent;color:#fff}
+.cols3{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.cols3 label{margin:0}
+label.card{margin:0}label.card input,label.card textarea{margin-top:8px;font-weight:400}label.card.switch input{margin:0}
+.ticket small{margin-top:4px}
+#aba>.head{margin-bottom:0}

@@ -1,12 +1,8 @@
-'use strict';
-/* Dev e Dono: logs, temas, saúde do sistema e respostas prontas. */
-const soDev = () => { if (!ME.dev) throw new Error('Área restrita ao Dev e Dono.'); };
-
-route(/^\/dev\/logs$/, async (view) => {
-  soDev();
+/* Central do Site: conteúdo das abas (logs, temas, saúde, respostas). */
+async function abaLogs(view) {
   const estado = { cat: '', busca: '' };
   const [w, primeiro] = await Promise.all([api('/api/sistema/webhooks'), api('/api/sistema/logs')]);
-  view.innerHTML = `<header class="head"><h1>Logs</h1><button class="btn ghost" id="hooks">${icon('gear')}Webhooks</button></header>
+  view.innerHTML = `<header class="head"><h2>Logs e webhooks</h2><button class="btn ghost" id="hooks">${icon('gear')}Webhooks</button></header>
     <div class="tabs">${[['', 'Tudo'], ...Object.entries(primeiro.categorias)].map(([k, n]) => `<button data-cat="${k}" class="${k ? '' : 'on'}">${esc(n)}</button>`).join('')}</div>
     <input type="search" id="busca" placeholder="Filtrar por ação, pessoa ou IP" aria-label="Filtrar">
     <section class="card"><ul class="list" id="logs"></ul><button class="btn ghost" id="mais" hidden>Carregar mais antigos</button></section>`;
@@ -52,14 +48,13 @@ route(/^\/dev\/logs$/, async (view) => {
       });
     });
   });
-});
+}
 
-route(/^\/dev\/temas$/, async (view) => {
-  soDev();
+async function abaAparencia(view) {
   const d = await api('/api/sistema/temas');
   const off = new Set(d.temas.filter((t) => !t.ligado).map((t) => t.id));
   let ligado = d.ativo;
-  view.innerHTML = `<header class="head"><div><h1>Temas automáticos</h1><p class="muted">Entram e saem sozinhos pela data. Painel e Academy usam cores diferentes.</p></div></header>
+  view.innerHTML = `<header class="head"><div><h2>Temas do site inteiro</h2><p class="muted">Entram e saem sozinhos pela data. Painel e Academy usam cores diferentes.</p></div></header>
     <label class="card switch"><span><b>Temas ligados</b><small>Desligue para voltar ao visual padrão em todas as telas</small></span><input type="checkbox" id="todos" ${ligado ? 'checked' : ''}></label>
     <div class="grid">${d.temas.map((t, i) => `<label class="card switch rise" style="--i:${Math.min(i, 12)}" data-t="${t.id}"><i class="sw"></i><span><b>${t.emoji} ${esc(t.nome)}</b><small>${esc(t.quando)}${d.agora === t.id ? ' · ativo agora' : ''}</small></span><input type="checkbox" ${t.ligado ? 'checked' : ''}></label>`).join('')}</div>`;
   d.temas.forEach((t) => { $(`[data-t="${t.id}"] .sw`, view).style.background = `linear-gradient(135deg, ${t.cor} 50%, ${t.cor2} 50%)`; });
@@ -72,25 +67,23 @@ route(/^\/dev\/temas$/, async (view) => {
     else { const id = e.target.closest('[data-t]').dataset.t; if (e.target.checked) off.delete(id); else off.add(id); }
     salvar();
   });
-});
+}
 
-route(/^\/dev\/saude$/, async (view) => {
-  soDev();
+async function abaVisao(view) {
   const d = await api('/api/sistema/saude');
-  view.innerHTML = `<header class="head"><h1>Saúde do sistema</h1><button class="btn ghost" id="de-novo">Atualizar</button></header>
+  view.innerHTML = `<header class="head"><h2>Saúde do sistema</h2><button class="btn ghost" id="de-novo">Atualizar</button></header>
     <div class="stats">${Object.entries(d.numeros).map(([n, v], i) => `<div class="card stat rise" style="--i:${i}"><span>${esc(n)}</span><b>${v === null ? '—' : Number(v).toLocaleString('pt-BR')}</b></div>`).join('')}</div>
     <section class="card"><h3>Configuração</h3><ul class="list">${d.itens.map((x) => `<li><span>${esc(x.nome)}</span><span class="chip ${x.ok ? 's-pago' : 's-recusado'}">${x.ok ? 'OK' : 'Verificar'}</span></li>`).join('')}</ul>
     <p class="muted">Banco respondeu em ${Number(d.banco.ms)} ms · Tema de hoje: ${esc(d.tema || 'padrão')}</p></section>`;
   $('#de-novo', view).onclick = () => render();
-});
+}
 
-route(/^\/equipe\/respostas$/, async (view) => {
-  if (!ME.chefe) throw new Error('Área restrita a dev e admin.');
+async function abaRespostas(view) {
   const { respostas } = await api('/api/sistema/respostas');
-  view.innerHTML = `<header class="head"><div><h1>Respostas prontas</h1><p class="muted">Aparecem para a equipe dentro da conversa. Uma por linha.</p></div></header>
+  view.innerHTML = `<header class="head"><div><h2>Respostas prontas</h2><p class="muted">Aparecem para a equipe dentro da conversa. Uma por linha.</p></div></header>
     <section class="card"><form><textarea rows="12" maxlength="12000" aria-label="Respostas, uma por linha">${esc(respostas.join('\n'))}</textarea><div class="row end"><button class="btn">Salvar</button></div></form></section>`;
   $('form', view).onsubmit = (e) => {
     e.preventDefault();
     act($('button', e.target), async () => { await api('/api/sistema/respostas', { method: 'PUT', body: { respostas: $('textarea', view).value.split('\n') } }); toast('Respostas salvas.'); });
   };
-});
+}

@@ -7,7 +7,6 @@ module.exports = function salario(app, c) {
   const api = '/api/suporte';
   const S = guard(STAFF);
   const B = guard(BOSS);
-  const D = guard(['dev']);
   const ehDev = (req) => req.admin.role === 'dev';
   const soma = (rows, status) => rows.filter((r) => r.status === status).reduce((n, r) => n + r.valor_cents, 0);
 
@@ -204,12 +203,12 @@ module.exports = function salario(app, c) {
     return {};
   }));
 
-  // ── configuração (só dev). Os webhooks ficam na tela de Logs ──
-  app.get(`${api}/config`, D, h(async () => {
+  // ── configuração (Dono, Dev e Admin) ──
+  app.get(`${api}/config`, B, h(async () => {
     const x = await config();
     return { config: { base: x.base_cents, max_ticket: x.max_ticket_cents, max_mes: x.max_mes_cents, modo: x.modo }, regras: require('./regras').REGRAS.map((r) => ({ texto: r[1], pontos: r[2] })) };
   }));
-  app.put(`${api}/config`, D, rateLimit(20, 60 * 60 * 1000), h(async (req) => {
+  app.put(`${api}/config`, B, rateLimit(20, 60 * 60 * 1000), h(async (req) => {
     const b = req.body || {};
     const cents = (v, max, label) => { const n = Math.round(Number(v)); if (!Number.isInteger(n) || n < 0 || n > max) fail(400, `${label} inválido.`); return n; };
     const patch = {
