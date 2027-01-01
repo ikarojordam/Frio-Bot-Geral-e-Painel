@@ -126,6 +126,8 @@ label em{font-style:normal;font-weight:400;color:var(--dim)}
 .warn{color:var(--amber);background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);border-radius:10px;padding:8px 12px;font-size:13.5px}
 .pixcard{display:flex;flex-direction:column;gap:14px}.key{font-family:ui-monospace,monospace;font-size:13.5px}
 .qr{width:min(230px,100%);align-self:center;border-radius:12px;animation:pop .45s var(--ease)}
+/* enfeites do tema não podem cair em cima do QR: a câmera precisa ler */
+body:has(.qr) .tema-p{display:none}
 .paypage{max-width:460px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .done{text-align:center;padding:24px 0}.done .ic{width:56px;height:56px;color:var(--green);animation:pop .6s var(--ease)}
 .checks label{display:flex;gap:10px;align-items:center;font-weight:400}.checks input{width:19px;min-height:19px;margin:0}.checks span{flex:1}

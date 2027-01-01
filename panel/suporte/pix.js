@@ -41,7 +41,7 @@ function crc16(s) {
   }
   return crc.toString(16).toUpperCase().padStart(4, '0');
 }
-const nomeQr = (nome) => String(nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 25) || 'RECEBEDOR';
+const nomeQr = (nome) => String(nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 25).trim() || 'RECEBEDOR';
 
 function copiaECola({ chave, nome, centavos, txid }) {
   const base = campo('00', '01')
