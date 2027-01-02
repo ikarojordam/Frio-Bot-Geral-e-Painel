@@ -2,11 +2,11 @@
 html.rb .lp-nav-inner,html.rb .lp-hero h1 span,html.rb .lp-lead,html.rb .lp-hero .lp-cta .btn,html.rb .lp-checks li,html.rb .lp-strip,html.rb .lp-strip>div>*,html.rb .xm-badge,
 html.rb #appShell .topbar,html.rb #appShell .page.active>*,html.rb #appShell .sidebar nav a,html.rb #appShell .stat-card,html.rb #appShell .server-card,html.rb .sys-tile,html.rb .tabbar{animation:none}
 html.rb .lp-hero h1 span+span{animation:gold 5s linear infinite}
-.rb-ghost{position:fixed;pointer-events:none;z-index:950;border:1px dashed rgba(111,220,255,.8);border-radius:12px;opacity:0}
-.rb-scan{position:fixed !important;left:0;right:0;top:0;height:2px;z-index:951 !important;pointer-events:none;background:linear-gradient(90deg,transparent,#6fdcff,#fff,#6fdcff,transparent);box-shadow:0 0 24px 6px rgba(111,220,255,.45)}
+.rb-ghost{position:fixed;pointer-events:none;z-index:950;border:1px dashed color-mix(in srgb,var(--acc,#6fdcff) 80%,transparent);border-radius:12px;opacity:0}
+.rb-scan{position:fixed !important;left:0;right:0;top:0;height:2px;z-index:951 !important;pointer-events:none;background:linear-gradient(90deg,transparent,var(--acc,#6fdcff),#fff,var(--acc,#6fdcff),transparent);box-shadow:0 0 24px 6px color-mix(in srgb,var(--acc,#6fdcff) 45%,transparent)}
 
 /* tela interativa */
-.fx-glow{position:fixed !important;left:0;top:0;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;pointer-events:none;z-index:899 !important;background:radial-gradient(closest-side,rgba(111,220,255,.11),transparent);opacity:0;transition:opacity .4s,transform .25s ease-out}
+.fx-glow{position:fixed !important;left:0;top:0;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;pointer-events:none;z-index:899 !important;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc,#6fdcff) 11%,transparent),transparent);opacity:0;transition:opacity .4s,transform .25s ease-out}
 .fx-ring{position:fixed !important;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:2px solid rgba(160,230,255,.85);pointer-events:none;z-index:960 !important}
 
 /* barra lateral */
@@ -15,8 +15,8 @@ html.rb .lp-hero h1 span+span{animation:gold 5s linear infinite}
 .nav-find svg{width:15px;height:15px;color:var(--txt-3)}
 .nav-find input{flex:1;min-width:0;background:none;border:0;outline:0;padding:10px 0;color:var(--txt-1);font-size:13px}
 .nav-find:focus-within{border-color:var(--p-accent)}
-.nav-group{margin-bottom:6px;border-radius:17px;border:1px solid transparent;transition:background .3s,border-color .3s;--g:#6fdcff}
-.nav-group.g-security{--g:#3be08f}.nav-group.g-tickets{--g:#b69cff}.nav-group.g-sallers{--g:#ffc864}.nav-group.g-licencas{--g:#ff8a96}
+.nav-group{margin-bottom:6px;border-radius:17px;border:1px solid transparent;transition:background .3s,border-color .3s;--g:var(--acc,#6fdcff)}
+.nav-group.g-security{--g:#3be08f}.nav-group.g-tickets{--g:var(--acc2,#b69cff)}.nav-group.g-sallers{--g:#ffc864}.nav-group.g-licencas{--g:#ff8a96}
 .nav-group:has(.nav-link.active){background:color-mix(in srgb,var(--g) 8%,transparent);border-color:color-mix(in srgb,var(--g) 30%,transparent)}
 #appShell .nav-group>.nav-section{display:flex;align-items:center;gap:9px;width:100%;margin:0;padding:10px;background:none;border:0;cursor:pointer;color:var(--txt-2);font-size:11px !important;font-weight:700;letter-spacing:.08em !important;text-transform:uppercase}
 #appShell .nav-section svg{width:14px;height:14px;color:var(--g)}
@@ -33,7 +33,7 @@ html.rb .lp-hero h1 span+span{animation:gold 5s linear infinite}
 /* os três bots: cartões que se empilham ao rolar */
 .bots{position:relative;padding:80px 0 40px;z-index:2}
 .bot-card{position:sticky;top:96px;display:grid;grid-template-columns:1.2fr .8fr;gap:24px;align-items:center;min-height:min(62vh,460px);margin-bottom:22vh;padding:clamp(24px,5vw,56px);border-radius:32px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 26%,#0a111d),#0a111d 70%);box-shadow:0 -18px 50px rgba(0,0,0,.45);transform-origin:50% 0;--c:#3be08f}
-.bot-card:nth-of-type(2){top:120px;--c:#b69cff}
+.bot-card:nth-of-type(2){top:120px;--c:var(--acc2,#b69cff)}
 .bot-card:nth-of-type(3){top:144px;--c:#ffc864;margin-bottom:0}
 .bot-n{font-family:var(--mono);color:var(--c);font-size:13px}
 .bot-card h3{font-family:var(--font-display);font-size:clamp(32px,5vw,58px);letter-spacing:-.05em;margin:6px 0;color:#fff}
@@ -53,5 +53,5 @@ html.rb .lp-hero h1 span+span{animation:gold 5s linear infinite}
 @media (max-width:1024px){#appShell .sidebar{background:#0b1320 !important}:root[data-theme="light"] #appShell .sidebar{background:#fff !important}}
 
 /* categorias por cargo */
-.nav-group.g-membro{--g:#6fdcff}.nav-group.g-cliente{--g:#ffc864}.nav-group.g-funcionario{--g:#3be08f}.nav-group.g-admin{--g:#b69cff}.nav-group.g-dev{--g:#ff8a96}
+.nav-group.g-membro{--g:var(--acc,#6fdcff)}.nav-group.g-cliente{--g:#ffc864}.nav-group.g-funcionario{--g:#3be08f}.nav-group.g-admin{--g:var(--acc2,#b69cff)}.nav-group.g-dev{--g:#ff8a96}
 .nav-sub{margin:10px 12px 4px;font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;opacity:.55}

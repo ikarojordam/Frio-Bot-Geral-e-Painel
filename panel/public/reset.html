@@ -8,13 +8,13 @@
 <title>Nova senha — Frio Painel</title>
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon-64.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/auth.css?v=20261009">
+<link rel="stylesheet" href="/assets/auth.css?v=20270101">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/bricolage-grotesque-latin-wght-normal.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/geist-latin-wght-normal.woff2" crossorigin>
-<link rel="stylesheet" href="/assets/frio.css?v=8">
-<link rel="stylesheet" href="/assets/fx.css?v=9">
-<link rel="stylesheet" href="/assets/natal.css?v=1">
-<link rel="stylesheet" href="/assets/ui.css?v=1">
+<link rel="stylesheet" href="/assets/frio.css?v=20270101">
+<link rel="stylesheet" href="/assets/fx.css?v=20270101">
+<link rel="stylesheet" href="/assets/ui.css?v=20270101">
+<link rel="stylesheet" href="/assets/temas/temas.css?v=20270101">
 </head>
 <body>
 <div class="auth-page active">
@@ -25,7 +25,7 @@
 
       <!-- ESTADO: VALIDANDO -->
       <div id="s-loading" style="text-align:center">
-        <div style="font-size:56px;margin-bottom:16px;animation:pulse 1.4s ease-in-out infinite">🔐</div>
+        <div style="font-size:56px;margin-bottom:16px;animation:pulse 1.4s ease-in-out infinite"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4M12 15v2"/></svg></div>
         <h1>Validando link</h1>
         <p class="auth-sub">Aguarde enquanto verificamos seu token de recuperação.</p>
         <div style="margin-top:24px;display:flex;justify-content:center">
@@ -46,10 +46,10 @@
           <div class="field">
             <label>Nova senha</label>
             <div class="input-icon">
-              <span>🔒</span>
+              <span><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
               <input type="password" id="p1" required minlength="8" maxlength="128"
                      autocomplete="new-password" placeholder="Mín. 8 caracteres">
-              <button type="button" class="btn-eye" onclick="togglePass('p1', this)">👁️</button>
+              <button type="button" class="btn-eye" onclick="togglePass('p1', this)"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
             </div>
             <div id="strengthBar" class="strength-bar" aria-hidden="true">
               <span></span><span></span><span></span><span></span>
@@ -60,23 +60,23 @@
           <div class="field">
             <label>Confirmar senha</label>
             <div class="input-icon">
-              <span>🔒</span>
+              <span><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
               <input type="password" id="p2" required minlength="8" maxlength="128"
                      autocomplete="new-password" placeholder="Repita a senha">
-              <button type="button" class="btn-eye" onclick="togglePass('p2', this)">👁️</button>
+              <button type="button" class="btn-eye" onclick="togglePass('p2', this)"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
             </div>
             <div id="matchLabel" class="strength-label"></div>
           </div>
 
           <div style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:10px;margin-bottom:16px">
-            <span style="font-size:14px">⚠️</span>
+            <span style="font-size:14px"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><path d="M12 3 2 21h20Z"/><path d="M12 10v5M12 18h.01"/></svg></span>
             <p style="font-size:12px;color:var(--txt-3);line-height:1.55;margin:0">
               Ao redefinir, <strong>todas as sessões ativas serão encerradas</strong>. Você precisará fazer login novamente em todos os dispositivos.
             </p>
           </div>
 
           <button type="submit" class="btn btn-primary btn-block" id="btnSubmit">
-            <span>✅ Salvar nova senha</span>
+            <span><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg> Salvar nova senha</span>
           </button>
 
           <div id="msg" class="msg"></div>
@@ -89,24 +89,24 @@
 
       <!-- ESTADO: SUCESSO -->
       <div id="s-success" style="display:none;text-align:center">
-        <div style="font-size:56px;margin-bottom:16px;animation:popIn .5s cubic-bezier(.34,1.56,.64,1)">✅</div>
+        <div style="font-size:56px;margin-bottom:16px;animation:popIn .5s cubic-bezier(.34,1.56,.64,1)"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div>
         <h1 style="background:linear-gradient(135deg,#fff,#86efac);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Senha alterada!</h1>
         <p class="auth-sub">Sua nova senha já está ativa.<br>Todas as sessões foram encerradas por segurança.</p>
         <a href="/" class="btn btn-success btn-block" style="margin-top:20px;text-decoration:none">
-          🚀 Ir pro login
+          <svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><path d="M5 12h14M13 6l6 6-6 6"/></svg> Ir pro login
         </a>
         <p class="hint" style="margin-top:14px">Redirecionando em <strong id="countdown">5</strong>s...</p>
       </div>
 
       <!-- ESTADO: ERRO -->
       <div id="s-error" style="display:none;text-align:center">
-        <div style="font-size:56px;margin-bottom:16px">❌</div>
+        <div style="font-size:56px;margin-bottom:16px"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg></div>
         <h1 style="background:linear-gradient(135deg,#fff,#fca5a5);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Link inválido</h1>
         <p class="auth-sub" id="errMsg">O link de recuperação expirou ou já foi usado.</p>
 
         <div class="btn-row" style="margin-top:20px;justify-content:center">
-          <a href="/" class="btn btn-ghost" style="text-decoration:none">🏠 Ir pro login</a>
-          <button class="btn btn-primary" id="btnResendFromError">📧 Pedir novo link</button>
+          <a href="/" class="btn btn-ghost" style="text-decoration:none"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><path d="m3 11 9-8 9 8M5 10v10h14V10"/></svg> Ir pro login</a>
+          <button class="btn btn-primary" id="btnResendFromError"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> Pedir novo link</button>
         </div>
 
         <div id="errResendMsg" class="msg"></div>
@@ -186,7 +186,7 @@
     if (!el) return;
     const p = el.type === 'password';
     el.type = p ? 'text' : 'password';
-    btnEl.textContent = p ? '🙈' : '👁️';
+    btnEl.innerHTML = p ? '<svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><path d="M3 3l18 18M10 5.2c6-1 10 4.800 12 6.800-.8 1.4-2 2.800-3.500 4M6 7c-2 1.500-3.200 3.500-4 5 2 3.500 5.500 7 10 7 1.500 0 2.800-.4 4-1"/></svg>' : '<svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
   };
 
   // ═══ ERROS DA URL ═══
@@ -263,10 +263,10 @@
     if (!lab) return;
     if (!p2) { lab.textContent = ''; return; }
     if (p1 === p2 && p2.length >= 8) {
-      lab.textContent = '✓ Senhas coincidem';
+      lab.textContent = 'Senhas coincidem';
       lab.style.color = '#22c55e';
     } else if (p1 !== p2) {
-      lab.textContent = '✗ Senhas diferentes';
+      lab.textContent = 'Senhas diferentes';
       lab.style.color = '#ef4444';
     } else {
       lab.textContent = '';
@@ -319,7 +319,7 @@
       if (!r.ok || d.ok === false) {
         setMsg(d.error || 'Erro ao redefinir a senha.');
         btn.disabled = false;
-        btn.querySelector('span').textContent = '✅ Salvar nova senha';
+        btn.querySelector('span').textContent = 'Salvar nova senha';
         submitting = false;
         return;
       }
@@ -340,7 +340,7 @@
     } catch {
       setMsg('Erro de conexão. Tente novamente.');
       btn.disabled = false;
-      btn.querySelector('span').textContent = '✅ Salvar nova senha';
+      btn.querySelector('span').textContent = 'Salvar nova senha';
       submitting = false;
     }
   });
@@ -353,11 +353,11 @@
     btnR.textContent = '⏳ Enviando...';
 
     if (!customToken) {
-      em.textContent = '⚠️ Não é possível reenviar. Volte ao login e use "Esqueci minha senha".';
+      em.textContent = 'Não é possível reenviar. Volte ao login e use "Esqueci minha senha".';
       em.className = 'msg error';
       em.style.display = 'block';
       btnR.disabled = false;
-      btnR.textContent = '📧 Pedir novo link';
+      btnR.textContent = 'Pedir novo link';
       return;
     }
 
@@ -371,20 +371,20 @@
       const d = await r.json();
 
       if (r.ok && d.ok !== false) {
-        em.textContent = '✅ Verifique sua caixa de entrada.';
+        em.textContent = 'Verifique sua caixa de entrada.';
         em.className = 'msg ok';
       } else {
-        em.textContent = '❌ ' + (d.error || 'Erro ao reenviar.');
+        em.textContent = '' + (d.error || 'Erro ao reenviar.');
         em.className = 'msg error';
       }
       em.style.display = 'block';
     } catch {
-      em.textContent = '❌ Erro de conexão.';
+      em.textContent = 'Erro de conexão.';
       em.className = 'msg error';
       em.style.display = 'block';
     }
     btnR.disabled = false;
-    btnR.textContent = '📧 Pedir novo link';
+    btnR.textContent = 'Pedir novo link';
   });
 
   // ═══ UTIL ═══
@@ -420,8 +420,8 @@
 </footer>
 <script>document.querySelectorAll('.frio-current-year').forEach(function(el){el.textContent=new Date().getFullYear()});</script>
 
-<script src="/temas-config.js" defer></script><script src="/assets/temas.js" defer></script><script src="/assets/natal.js?v=2" defer></script>
-<script src="/assets/fx.js?v=9" defer></script>
+<script src="/temas-config.js" defer></script><script src="/assets/temas/datas.js?v=20270101" defer></script><script src="/assets/temas/icones.js?v=20270101" defer></script><script src="/assets/temas/efeitos.js?v=20270101" defer></script>
+<script src="/assets/fx.js?v=20270101" defer></script>
 <script src="/assets/ui.js?v=1" defer></script>
 </body>
 </html>

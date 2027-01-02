@@ -14,7 +14,7 @@
 /* fundo FRIO em movimento */
 .lp-ghost{display:flex;opacity:1;background:none;-webkit-text-stroke:0;animation:frioDrift 14s ease-in-out infinite alternate}
 .lp-ghost span{display:block;color:transparent;
-  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(111,220,255,.025) 72%,transparent);
+  background:linear-gradient(180deg,rgba(255,255,255,.14),color-mix(in srgb,var(--acc,#6fdcff) 2.5%,transparent) 72%,transparent);
   -webkit-background-clip:text;background-clip:text;
   animation:frioLetter 1.4s cubic-bezier(.16,1,.3,1) backwards, frioWave 6s ease-in-out 1.6s infinite}
 .lp-ghost span:nth-child(2){animation-delay:.12s,2.1s}

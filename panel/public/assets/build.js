@@ -31,7 +31,7 @@
   if (!reduce) document.documentElement.classList.add('rb');
 
   if (!shell) {
-    rebuild('.lp-nav-inner,.lp-ghost,.xm-badge,.lp-hero h1 span,.lp-lead,.lp-hero .lp-cta .btn,.lp-checks li,.lp-crystal,.lp-strip>div', 1300);
+    rebuild('.lp-nav-inner,.lp-ghost,.tema-especial,.lp-hero h1 span,.lp-lead,.lp-hero .lp-cta .btn,.lp-checks li,.lp-crystal,.lp-strip>div', 1300);
   } else {
     var SCREEN = '#appShell .topbar,#appShell .sidebar .nav-find,#appShell .sidebar .nav-group,#appShell .page.active>.page-head,#appShell .page.active>.p-hero,#appShell .page.active>.page-sub,#appShell .page.active>.card,#appShell .page.active .stats-grid>*,#appShell .page.active>.filters,#appShell .page.active>.page-head-sm,#appShell .page.active>.servers-grid>*,#appShell .page.active>.list,#appShell .page.active .dash-cols>*,.tabbar';
     var PAGE = SCREEN.split(',').filter(function (x) { return x.indexOf('.page.active') > -1; }).join(',');

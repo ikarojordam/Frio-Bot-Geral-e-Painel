@@ -11,7 +11,7 @@ img{max-width:100%;display:block}
 ul{list-style:none}
 
 :root{
-  --bg:#05060a;
+  --bg:var(--fundo,#05060a);
   --bg-2:#0a0b12;
   --bg-3:#0f1020;
   --glass:rgba(20,22,38,.7);
@@ -64,7 +64,7 @@ ul{list-style:none}
   opacity:.45;animation:float 24s ease-in-out infinite;
 }
 .orb-1{top:-20%;left:-10%;width:520px;height:520px;background:#5865F2}
-.orb-2{top:20%;right:-15%;width:560px;height:560px;background:#8B5CF6;animation-delay:-8s}
+.orb-2{top:20%;right:-15%;width:560px;height:560px;background:var(--acc2,#8b5cf6);animation-delay:-8s}
 .orb-3{bottom:-25%;left:30%;width:460px;height:460px;background:#06B6D4;animation-delay:-14s;opacity:.3}
 @keyframes float{
   0%,100%{transform:translate(0,0) scale(1)}
@@ -111,7 +111,7 @@ ul{list-style:none}
   padding:7px 14px;border-radius:100px;
   background:rgba(88,101,242,.12);
   border:1px solid rgba(88,101,242,.3);
-  color:#a5b4fc;font-size:12.5px;font-weight:700;
+  color:var(--acc,#a5b4fc);font-size:12.5px;font-weight:700;
   margin-bottom:22px;
 }
 .auth-pill i{width:14px;height:14px}
@@ -124,7 +124,7 @@ ul{list-style:none}
   margin-bottom:16px;
 }
 .auth-aside h2 .grad{
-  background:linear-gradient(135deg,#5865F2,#8B5CF6 60%,#EC4899);
+  background:linear-gradient(135deg,#5865F2,var(--acc2,#8b5cf6) 60%,#EC4899);
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;
   background-clip:text;
 }
@@ -166,7 +166,7 @@ ul{list-style:none}
   border:1px solid rgba(88,101,242,.22);
   border-radius:12px;
 }
-.auth-note i{width:16px;height:16px;color:#a5b4fc;flex-shrink:0;margin-top:2px}
+.auth-note i{width:16px;height:16px;color:var(--acc,#a5b4fc);flex-shrink:0;margin-top:2px}
 .auth-note p{font-size:12.5px;color:var(--txt-3);line-height:1.55;margin:0}
 
 /* ═══ Card ═══ */
@@ -276,7 +276,7 @@ ul{list-style:none}
 }
 .check input:checked ~ .check-box::after{transform:rotate(45deg) scale(1)}
 .check-txt{line-height:1.5}
-.check-txt a{color:#a5b4fc;text-decoration:underline}
+.check-txt a{color:var(--acc,#a5b4fc);text-decoration:underline}
 
 .check.accept{align-items:flex-start}
 .check.accept .check-box{margin-top:1px}
@@ -351,7 +351,7 @@ ul{list-style:none}
   font-size:11.5px;color:var(--txt-4);
   text-align:center;line-height:1.6;
 }
-.auth-terms a{color:#a5b4fc;text-decoration:underline}
+.auth-terms a{color:var(--acc,#a5b4fc);text-decoration:underline}
 
 /* ═══ Msg inline ═══ */
 .msg{
@@ -477,9 +477,9 @@ ul{list-style:none}
 
 
 /* ═══ FRIO COSMIC UI — identidade visual global ═══ */
-html { background:#05060a; }
+html { background:var(--fundo,#05060a); }
 body, body.auth-body, body.legal-body {
-  background-color:#05060a !important;
+  background-color:var(--fundo,#05060a) !important;
   background-image: linear-gradient(180deg, rgba(4,5,14,.76), rgba(4,5,14,.90)), linear-gradient(transparent,transparent) !important;
   background-position:center center !important;
   background-size:cover !important;
@@ -508,7 +508,7 @@ body[data-plan="premium"] .tier-badge {
 body[data-plan="ultra"] .plan-badge,
 body[data-plan="ultra"] .tier-badge {
   border-color:rgba(167,139,250,.72);
-  box-shadow:0 0 22px rgba(139,92,246,.2);
+  box-shadow:0 0 22px color-mix(in srgb,var(--acc2,#8b5cf6) 20%,transparent);
 }
 body[data-plan="unlimited"] .plan-badge,
 body[data-plan="unlimited"] .tier-badge {

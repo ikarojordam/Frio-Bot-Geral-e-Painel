@@ -56,7 +56,7 @@ async function abaAparencia(view) {
   let ligado = d.ativo;
   view.innerHTML = `<header class="head"><div><h2>Temas do site inteiro</h2><p class="muted">Entram e saem sozinhos pela data. Painel e Academy usam cores diferentes.</p></div></header>
     <label class="card switch"><span><b>Temas ligados</b><small>Desligue para voltar ao visual padrão em todas as telas</small></span><input type="checkbox" id="todos" ${ligado ? 'checked' : ''}></label>
-    <div class="grid">${d.temas.map((t, i) => `<label class="card switch rise" style="--i:${Math.min(i, 12)}" data-t="${t.id}"><i class="sw"></i><span><b>${t.emoji} ${esc(t.nome)}</b><small>${esc(t.quando)}${d.agora === t.id ? ' · ativo agora' : ''}</small></span><input type="checkbox" ${t.ligado ? 'checked' : ''}></label>`).join('')}</div>`;
+    <div class="grid">${d.temas.map((t, i) => `<label class="card switch rise" style="--i:${Math.min(i, 12)}" data-t="${t.id}"><i class="sw"></i><span><b style="color:${t.cor}">${FrioIcones.svg(t.icone)}</b> <b>${esc(t.nome)}</b><small>${esc(t.quando)}${d.agora === t.id ? ' · ativo agora' : ''} · <a href="?tema=${t.id}">Ver</a></small></span><input type="checkbox" ${t.ligado ? 'checked' : ''}></label>`).join('')}</div>`;
   d.temas.forEach((t) => { $(`[data-t="${t.id}"] .sw`, view).style.background = `linear-gradient(135deg, ${t.cor} 50%, ${t.cor2} 50%)`; });
   const salvar = () => act(null, async () => {
     await api('/api/sistema/temas', { method: 'PUT', body: { ativo: ligado, off: [...off] } });

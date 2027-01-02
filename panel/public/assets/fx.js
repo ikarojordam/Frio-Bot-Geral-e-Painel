@@ -3,14 +3,15 @@
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var isApp = document.body.classList.contains('app-body') || !!document.getElementById('app');
 
-  // ── Aurora ──
+  // ── Aurora (com tema ligado, o próprio tema anima o fundo) ──
+  if (!window.FrioTema) (function () {
   var cv = document.createElement('canvas');
   cv.id = 'fxAurora'; cv.setAttribute('aria-hidden', 'true');
   document.body.insertBefore(cv, document.body.firstChild);
   var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 1.5), t0 = performance.now();
   var dots = [], lowPower = (navigator.hardwareConcurrency || 4) <= 2 || (window.matchMedia && matchMedia('(max-width:700px)').matches);
   var lastT = 0, frameGap = isApp || lowPower ? 1000 / 24 : 1000 / 40;   // app/aparelho fraco: menos quadros
-  var raf = 0, still = reduce || lowPower || document.documentElement.classList.contains('natal');            // celular: neve parada, sem loop
+  var raf = 0, still = reduce || lowPower;            // celular: neve parada, sem loop
   function play() { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }  // nunca mais de um loop
   function size() {
     if (innerWidth === W && (lowPower || innerHeight === H)) return;  // barra do navegador não recria o canvas
@@ -41,6 +42,7 @@
     if (still) return;
     if (document.hidden) cancelAnimationFrame(raf); else play();
   });
+  })();
 
   // ── Spotlight que segue o mouse nos cartões de vidro ──
   var SEL = '.card,.stat-card,.chart-card,.lp-card,.lp-tier,.lp-strip > div,.fx-glass,.auth-card,.auth-form-card,.lp-float';
@@ -67,5 +69,35 @@
       hero.style.setProperty('--px', (x * 16).toFixed(1) + 'px');
       hero.style.setProperty('--py', (y * 12).toFixed(1) + 'px');
     }, { passive: true });
+  }
+
+  // ── Barra de progresso da rolagem ──
+  var raiz = document.documentElement, barra = document.createElement('div'), tique = false;
+  barra.className = 'fx-progress'; document.body.appendChild(barra);
+  addEventListener('scroll', function () {
+    if (tique) return; tique = true;
+    requestAnimationFrame(function () { var max = raiz.scrollHeight - innerHeight; barra.style.transform = 'scaleX(' + (max > 0 ? scrollY / max : 0) + ')'; tique = false; });
+  }, { passive: true });
+
+  // ── Inclinação 3D nos cartões (só com mouse) ──
+  if (!reduce && matchMedia('(hover:hover) and (pointer:fine)').matches) {
+    var ultimo;
+    document.addEventListener('pointermove', function (e) {
+      var c = e.target.closest && e.target.closest('.lp-card,.lp-tier,.lp-strip>div,.stat-card,.server-card,.sys-tile');
+      if (ultimo && ultimo !== c) ultimo.style.transform = '';
+      ultimo = c; if (!c) return;
+      var r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      c.style.transform = 'perspective(700px) rotateX(' + (-y * 8).toFixed(1) + 'deg) rotateY(' + (x * 10).toFixed(1) + 'deg) translateY(-5px)';
+    }, { passive: true });
+  }
+
+  // ── Faixa correndo e entradas variadas (página inicial) ──
+  if (h0) {
+    var palavras = '<span>Frio Security</span><b></b><span>Frio Tickets</span><b></b><span>Frio Sallers</span><b></b>' + (window.FrioTema ? '<span class="fx-tema"></span><b></b>' : '');
+    var faixa = document.createElement('div'); faixa.className = 'fx-marquee'; faixa.setAttribute('aria-hidden', 'true');
+    faixa.innerHTML = '<div>' + palavras + palavras + palavras + palavras + '</div>';
+    faixa.querySelectorAll('.fx-tema').forEach(function (s) { s.textContent = window.FrioTema.nome; });
+    h0.after(faixa);
+    document.querySelectorAll('.reveal').forEach(function (r, i) { r.classList.add(['from-left', 'from-zoom', 'from-right'][i % 3]); });
   }
 })();

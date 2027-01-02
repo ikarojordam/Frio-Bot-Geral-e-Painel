@@ -2,15 +2,15 @@
 (function () {
   var shell = document.getElementById('appShell'), dash = document.getElementById('page-dashboard');
   if (!shell || !dash) return;
-  var natal = document.documentElement.classList.contains('natal');
+  var tema = window.FrioTema;
   var h = new Date().getHours(), oi = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-  var tree = '<svg class="deco" viewBox="0 0 120 150" aria-hidden="true"><path d="M60 14 88 56H74l26 38H82l28 40H10l28-40H20l26-38H32Z" fill="#1fae6c"/><rect x="52" y="134" width="16" height="16" fill="#7a4a2b"/><path d="M60 0l5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1Z" fill="#ffd76a"/><g fill="#ff5a67"><circle cx="50" cy="52" r="5"/><circle cx="76" cy="86" r="5"/><circle cx="38" cy="118" r="5"/></g><g fill="#ffd76a"><circle cx="66" cy="68" r="4"/><circle cx="44" cy="92" r="4"/><circle cx="82" cy="122" r="4"/></g></svg>';
+  var enfeite = tema && window.FrioIcones ? window.FrioIcones.svg(tema.icones[0], 'deco') : '';
   var hero = document.createElement('div');
   hero.className = 'p-hero';
-  hero.innerHTML = '<h2>' + oi + (natal ? ', e um feliz Natal!' : '!') + '</h2><p>Seu Bot, Seu Controle. Escolha um sistema para começar.</p><div class="sys-grid">' +
+  hero.innerHTML = '<h2>' + oi + (tema && tema.id === 'natal' ? ', e um feliz Natal!' : '!') + '</h2><p>Seu Bot, Seu Controle. Escolha um sistema para começar.</p><div class="sys-grid">' +
     [['shield', 'Frio Security', 'Proteção do servidor'], ['ticket', 'Frio Tickets', 'Atendimento'], ['shopping-bag', 'Frio Sallers', 'Loja e vendas']].map(function (s) {
       return '<button type="button" class="sys-tile" data-nav-go="servers"><i data-lucide="' + s[0] + '"></i><span><b>' + s[1] + '</b><small>' + s[2] + '</small></span></button>';
-    }).join('') + '</div>' + (natal ? tree : '');
+    }).join('') + '</div>' + enfeite;
   dash.querySelector('.page-head').after(hero);
 
   var bar = document.createElement('nav');

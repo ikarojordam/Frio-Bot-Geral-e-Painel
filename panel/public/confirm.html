@@ -8,13 +8,13 @@
 <title>Confirmar e-mail — Frio Painel</title>
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon-64.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/auth.css?v=20261009">
+<link rel="stylesheet" href="/assets/auth.css?v=20270101">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/bricolage-grotesque-latin-wght-normal.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/geist-latin-wght-normal.woff2" crossorigin>
-<link rel="stylesheet" href="/assets/frio.css?v=8">
-<link rel="stylesheet" href="/assets/fx.css?v=9">
-<link rel="stylesheet" href="/assets/natal.css?v=1">
-<link rel="stylesheet" href="/assets/ui.css?v=1">
+<link rel="stylesheet" href="/assets/frio.css?v=20270101">
+<link rel="stylesheet" href="/assets/fx.css?v=20270101">
+<link rel="stylesheet" href="/assets/ui.css?v=20270101">
+<link rel="stylesheet" href="/assets/temas/temas.css?v=20270101">
 </head>
 <body>
 <div class="auth-page active">
@@ -25,7 +25,7 @@
 
       <!-- ESTADO: VALIDANDO -->
       <div id="s-loading">
-        <div style="font-size:56px;margin-bottom:16px;animation:pulse 1.4s ease-in-out infinite">📧</div>
+        <div style="font-size:56px;margin-bottom:16px;animation:pulse 1.4s ease-in-out infinite"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
         <h1>Validando e-mail</h1>
         <p class="auth-sub">Aguarde enquanto confirmamos seu cadastro.</p>
         <div style="margin-top:24px;display:flex;justify-content:center">
@@ -35,7 +35,7 @@
 
       <!-- ESTADO: SUCESSO -->
       <div id="s-success" style="display:none">
-        <div style="font-size:60px;margin-bottom:16px;animation:popIn .5s cubic-bezier(.34,1.56,.64,1)">✅</div>
+        <div style="font-size:60px;margin-bottom:16px;animation:popIn .5s cubic-bezier(.34,1.56,.64,1)"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div>
         <h1 style="background:linear-gradient(135deg,#fff,#86efac);-webkit-background-clip:text;-webkit-text-fill-color:transparent">E-mail confirmado!</h1>
         <p class="auth-sub" id="okSub">
           Sua conta foi verificada com sucesso.<br>
@@ -44,7 +44,7 @@
 
         <div style="padding:14px 16px;background:rgba(88,101,242,.1);border:1px solid rgba(88,101,242,.3);border-radius:12px;margin:20px 0;text-align:left">
           <p style="font-size:12.5px;color:var(--txt-2);margin:0;line-height:1.6">
-            <strong style="color:#a5b4fc">📬 Próximos passos:</strong><br>
+            <strong style="color:#a5b4fc"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> Próximos passos:</strong><br>
             1. Faça login com e-mail e senha ou com o Discord<br>
             2. Ao receber uma key você vira Cliente e seus servidores onde você é administrador aparecem sozinhos<br>
             3. Dúvidas? Entre em contato com a staff
@@ -52,30 +52,30 @@
         </div>
 
         <a href="/" class="btn btn-success btn-block" style="text-decoration:none">
-          🚀 Ir pro login
+          <svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><path d="M5 12h14M13 6l6 6-6 6"/></svg> Ir pro login
         </a>
         <p class="hint" style="margin-top:14px">Redirecionando em <strong id="countdown">10</strong>s...</p>
       </div>
 
       <!-- ESTADO: JÁ CONFIRMADO -->
       <div id="s-already" style="display:none">
-        <div style="font-size:60px;margin-bottom:16px">✨</div>
+        <div style="font-size:60px;margin-bottom:16px"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><path d="M12 3c1 5 3 8 9 9-6 1-8 4-9 9-1-5-3-8-9-9 6-1 8-4 9-9Z"/></svg></div>
         <h1 style="background:linear-gradient(135deg,#fff,#a5b4fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent">E-mail já confirmado</h1>
         <p class="auth-sub">Sua conta já está verificada. Faça login para continuar.</p>
         <a href="/" class="btn btn-primary btn-block" style="text-decoration:none">
-          🚀 Ir pro login
+          <svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><path d="M5 12h14M13 6l6 6-6 6"/></svg> Ir pro login
         </a>
       </div>
 
       <!-- ESTADO: ERRO -->
       <div id="s-error" style="display:none">
-        <div style="font-size:60px;margin-bottom:16px">⚠️</div>
+        <div style="font-size:60px;margin-bottom:16px"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><path d="M12 3 2 21h20Z"/><path d="M12 10v5M12 18h.01"/></svg></div>
         <h1 style="background:linear-gradient(135deg,#fff,#fca5a5);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Não foi possível confirmar</h1>
         <p class="auth-sub" id="errMsg">O link expirou ou já foi utilizado.</p>
 
         <div class="btn-row" style="margin-top:20px;justify-content:center;flex-wrap:wrap">
-          <a href="/" class="btn btn-ghost" style="text-decoration:none">🏠 Ir pro login</a>
-          <button class="btn btn-primary" id="btnResend">📧 Reenviar e-mail</button>
+          <a href="/" class="btn btn-ghost" style="text-decoration:none"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><path d="m3 11 9-8 9 8M5 10v10h14V10"/></svg> Ir pro login</a>
+          <button class="btn btn-primary" id="btnResend"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> Reenviar e-mail</button>
         </div>
 
         <div id="resendMsg" class="msg"></div>
@@ -83,21 +83,21 @@
         <div style="margin-top:22px;padding-top:22px;border-top:1px solid var(--glass-border)">
           <p class="hint" style="margin-bottom:10px">Ou informe o e-mail usado no cadastro:</p>
           <div class="input-icon" style="margin-bottom:10px">
-            <span>📧</span>
+            <span><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
             <input type="email" id="manualEmail" placeholder="seu@email.com">
           </div>
-          <button class="btn btn-ghost btn-block" id="btnManualResend">📧 Reenviar por e-mail</button>
+          <button class="btn btn-ghost btn-block" id="btnManualResend"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> Reenviar por e-mail</button>
           <div id="manualMsg" class="msg"></div>
         </div>
       </div>
 
       <!-- ESTADO: LOGADO -->
       <div id="s-logged" style="display:none">
-        <div style="font-size:60px;margin-bottom:16px">👋</div>
+        <div style="font-size:60px;margin-bottom:16px"><svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><circle cx="12" cy="12" r="9"/><path d="M8 14c2 3 6 3 8 0M9 9h.01M15 9h.01"/></svg></div>
         <h1>Você já está logado</h1>
         <p class="auth-sub">Redirecionando para o painel...</p>
         <a href="/" class="btn btn-primary btn-block" style="text-decoration:none">
-          🚀 Ir pro painel
+          <svg class="ui-ico" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.12em"><path d="M5 12h14M13 6l6 6-6 6"/></svg> Ir pro painel
         </a>
       </div>
 
@@ -285,22 +285,22 @@
           body: JSON.stringify({ token: plainToken }),
         });
         const d = await r.json();
-        em.textContent = r.ok && d.ok !== false ? '✅ E-mail reenviado!' : '❌ ' + (d.error || 'Erro');
+        em.textContent = r.ok && d.ok !== false ? 'E-mail reenviado!' : '' + (d.error || 'Erro');
         em.className = 'msg ' + (r.ok ? 'ok' : 'error');
         em.style.display = 'block';
       } catch {
-        em.textContent = '❌ Erro de conexão.';
+        em.textContent = 'Erro de conexão.';
         em.className = 'msg error';
         em.style.display = 'block';
       }
       b.disabled = false;
-      b.textContent = '📧 Reenviar e-mail';
+      b.textContent = 'Reenviar e-mail';
       return;
     }
 
     // Se não tem token, pede email na seção de baixo
     $('manualEmail')?.focus();
-    em.textContent = '⚠️ Informe o e-mail na seção abaixo.';
+    em.textContent = 'Informe o e-mail na seção abaixo.';
     em.className = 'msg error';
     em.style.display = 'block';
   });
@@ -312,7 +312,7 @@
     const b = $('btnManualResend');
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      em.textContent = '⚠️ E-mail inválido.';
+      em.textContent = 'E-mail inválido.';
       em.className = 'msg error';
       em.style.display = 'block';
       return;
@@ -328,16 +328,16 @@
         body: JSON.stringify({ email }),
       });
       const d = await r.json();
-      em.textContent = r.ok && d.ok !== false ? '✅ Se o e-mail existir, enviaremos instruções.' : '❌ ' + (d.error || 'Erro');
+      em.textContent = r.ok && d.ok !== false ? 'Se o e-mail existir, enviaremos instruções.' : '' + (d.error || 'Erro');
       em.className = 'msg ' + (r.ok ? 'ok' : 'error');
       em.style.display = 'block';
     } catch {
-      em.textContent = '❌ Erro de conexão.';
+      em.textContent = 'Erro de conexão.';
       em.className = 'msg error';
       em.style.display = 'block';
     }
     b.disabled = false;
-    b.textContent = '📧 Reenviar por e-mail';
+    b.textContent = 'Reenviar por e-mail';
   });
 
   // ═══ ANTI-CLICKJACK ═══
@@ -357,8 +357,8 @@
 </footer>
 <script>document.querySelectorAll('.frio-current-year').forEach(function(el){el.textContent=new Date().getFullYear()});</script>
 
-<script src="/temas-config.js" defer></script><script src="/assets/temas.js" defer></script><script src="/assets/natal.js?v=2" defer></script>
-<script src="/assets/fx.js?v=9" defer></script>
+<script src="/temas-config.js" defer></script><script src="/assets/temas/datas.js?v=20270101" defer></script><script src="/assets/temas/icones.js?v=20270101" defer></script><script src="/assets/temas/efeitos.js?v=20270101" defer></script>
+<script src="/assets/fx.js?v=20270101" defer></script>
 <script src="/assets/ui.js?v=1" defer></script>
 </body>
 </html>

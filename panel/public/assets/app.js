@@ -126,12 +126,6 @@ function maskEmail(email) {
   if (name.length <= 2) return `${name[0]}*@${domain}`;
   return `${name[0]}${'*'.repeat(Math.max(1, name.length - 2))}${name.slice(-1)}@${domain}`;
 }
-function maskId(id) {
-  if (!id) return '—';
-  const s = String(id);
-  return s.length <= 8 ? s : `${s.slice(0, 4)}…${s.slice(-4)}`;
-}
-
 // ═══════════════════════════════════════════════════════════
 // ÍCONES / TOAST / MSG / MODAIS
 // ═══════════════════════════════════════════════════════════

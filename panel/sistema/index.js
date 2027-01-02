@@ -1,7 +1,7 @@
 'use strict';
 // Dev e Dono: logs por categoria com webhooks, temas, saúde do sistema e respostas prontas.
 const path = require('path');
-const { TEMAS, ativo } = require('../public/assets/temas');
+const { TEMAS, ativo } = require('../public/assets/temas/datas');
 
 const CATEGORIAS = {
   seguranca: 'Segurança', acessos: 'Acessos', usuarios: 'Usuários', tickets: 'Tickets', pagamentos: 'Pagamentos',
@@ -169,7 +169,7 @@ module.exports = function sistema(app, deps) {
   });
   app.get(`${api}/temas`, GESTAO, h(async () => {
     const cfg = await ler('temas', { ativo: true, off: [] });
-    return { ativo: cfg.ativo !== false, agora: ativo(cfg)?.id || null, temas: TEMAS.map((t) => ({ id: t.id, emoji: t.emoji, nome: t.nome, cor: t.cor, cor2: t.cor2, quando: t.quando, ligado: !(cfg.off || []).includes(t.id) })) };
+    return { ativo: cfg.ativo !== false, agora: ativo(cfg)?.id || null, temas: TEMAS.map((t) => ({ id: t.id, icone: t.icones[0], nome: t.nome, cor: t.cor, cor2: t.cor2, quando: t.quando, ligado: !(cfg.off || []).includes(t.id) })) };
   }));
   app.put(`${api}/temas`, GESTAO, rateLimit(60, 60 * 1000), h(async (req) => {
     const off = (Array.isArray(req.body?.off) ? req.body.off : []).filter((x) => TEMAS.some((t) => t.id === x));

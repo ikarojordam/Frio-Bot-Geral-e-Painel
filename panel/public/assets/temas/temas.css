@@ -1,0 +1,127 @@
+/* Temas: aparência. Só vale quando <html data-tema="…">; --tema, --tema2, --tema-txt e --tema-icone vêm do efeitos.js. */
+
+/* ── paleta: cada folha de estilo do site lê estas variáveis ── */
+html[data-tema]:not([data-theme="light"]){
+  --acc:var(--tema);--acc2:var(--tema2);
+  --fundo:color-mix(in srgb,var(--tema) 7%,#06080d);
+  --fundo2:color-mix(in srgb,var(--tema) 11%,#0b1018);
+  --fundo3:color-mix(in srgb,var(--tema) 16%,#111824);
+  --linha:color-mix(in srgb,var(--tema) 24%,transparent);
+  --linha2:color-mix(in srgb,var(--tema) 46%,transparent);
+  /* atendimento e Central */
+  --bg:var(--fundo);--card:var(--fundo2);--card2:var(--fundo3);--line:var(--linha);--line2:var(--linha2);--blue:var(--tema);--blue2:color-mix(in srgb,var(--tema) 75%,#000);--ice:color-mix(in srgb,var(--tema) 55%,#fff);
+  /* academy */
+  --s1:var(--fundo2);--s2:var(--fundo3);--navy:color-mix(in srgb,var(--tema) 28%,#0b1018);--field:var(--fundo);--nav:var(--fundo);--topbg:color-mix(in srgb,var(--fundo) 92%,transparent);--hero1:color-mix(in srgb,var(--tema) 30%,#0b1018);--track:var(--fundo3);--hover:var(--fundo3);--sel:color-mix(in srgb,var(--tema) 22%,#0b1018);
+  /* painel e páginas públicas */
+  --bg-2:var(--fundo2);--bg-3:var(--fundo3);--surface:var(--fundo2);--surface-2:var(--fundo3);--primary:var(--tema);--primary-2:color-mix(in srgb,var(--tema) 75%,#000);--primary-glow:color-mix(in srgb,var(--tema) 40%,transparent);--p-accent:var(--tema);--p-line:var(--linha);--p-surface:linear-gradient(160deg,color-mix(in srgb,var(--fundo3) 80%,transparent),var(--fundo2));--glass-border:var(--linha);--glass-border-2:var(--linha2);
+}
+html[data-tema]:not([data-theme="light"]),html[data-tema]:not([data-theme="light"]) body{background-color:var(--fundo)}
+html[data-tema] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(55% 45% at 90% 0%,color-mix(in srgb,var(--tema) 20%,transparent),transparent 70%),radial-gradient(50% 45% at 0% 100%,color-mix(in srgb,var(--tema2) 14%,transparent),transparent 70%)}
+html[data-tema] ::selection{background:var(--tema);color:var(--tema-txt)}
+html[data-tema]{scrollbar-color:color-mix(in srgb,var(--tema) 55%,#222) transparent;accent-color:var(--tema)}
+html[data-tema] #fxAurora{display:none}
+
+/* menu lateral do atendimento e da Central */
+html[data-tema] .side{background:color-mix(in srgb,var(--fundo2,#0c1321) 88%,transparent)}
+html[data-tema] .side nav a.on{background:linear-gradient(90deg,color-mix(in srgb,var(--tema) 28%,transparent),color-mix(in srgb,var(--tema) 7%,transparent))}
+/* o cristal da página inicial ganha o tom do tema */
+html[data-tema] .lp-crystal-svg>*:not(.xm-star):not(.xm-ball){filter:hue-rotate(var(--tema-giro,0deg)) saturate(var(--tema-sat,1))}
+/* nas telas de trabalho os enfeites ficam discretos */
+.tema-cena.calma{opacity:.42}
+
+/* botões e itens selecionados */
+html[data-tema] :is(.btn-primary,.btn:not(.ghost):not(.danger):not(.btn-ghost):not(.btn-danger),.tabs a[aria-current],.tabs .on){background:linear-gradient(180deg,color-mix(in srgb,var(--tema) 88%,#fff),var(--tema)) !important;color:var(--tema-txt) !important;border-color:var(--tema) !important}
+html[data-tema] :is(.btn-primary,.btn:not(.ghost):not(.danger):not(.btn-ghost):not(.btn-danger)):hover{box-shadow:0 8px 26px color-mix(in srgb,var(--tema) 45%,transparent) !important}
+html[data-tema] .lp-hero h1 span+span{background-image:linear-gradient(100deg,var(--tema),#fff,var(--tema2),var(--tema));background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ── ícone do tema nos títulos e no item ativo do menu ── */
+html[data-tema] :is(h1,.page-title,.lp-section h2)::after{content:'';display:inline-block;width:.62em;height:.62em;margin-left:.35em;vertical-align:.05em;background:var(--tema);-webkit-mask:var(--tema-icone) center/contain no-repeat;mask:var(--tema-icone) center/contain no-repeat;animation:temaPulsa 3s ease-in-out infinite}
+html[data-tema] .lp-hero h1::after{display:none}
+html[data-tema] :is(.nav-item.active,.side a.on,.side a[aria-current],nav a[aria-current="page"])::after{content:'';width:13px;height:13px;margin-left:auto;flex:none;background:var(--tema);-webkit-mask:var(--tema-icone) center/contain no-repeat;mask:var(--tema-icone) center/contain no-repeat}
+@media(max-width:900px){html[data-tema] :is(.nav-item.active,.side a.on,.side a[aria-current],nav a[aria-current="page"])::after{display:none}}
+
+/* ── peças ── */
+.tema-ico{width:1em;height:1em;flex:none}
+.tema-faixa{position:fixed;left:0;right:0;top:0;height:3px;z-index:2000;pointer-events:none;background:linear-gradient(90deg,transparent,var(--tema),#fff,var(--tema2),transparent);background-size:200% 100%;animation:temaFaixa 6s linear infinite}
+.tema-varal{position:fixed;left:0;right:0;top:3px;height:0;display:flex;justify-content:space-around;pointer-events:none;z-index:1000;border-top:1px solid color-mix(in srgb,var(--tema) 45%,transparent)}
+.tema-varal i{display:block;font-size:13px;line-height:1;color:var(--tema);opacity:.85;transform-origin:50% 0;animation:temaPendulo 3.2s ease-in-out infinite}
+.tema-varal i:nth-child(even){color:var(--tema2)}
+.tema-varal i.luz{width:9px;height:14px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--c,#ff4d5e);box-shadow:0 0 12px 3px var(--c,#ff4d5e);animation:temaPisca 2s ease-in-out infinite}
+.tema-varal i.luz:nth-child(4n+2){--c:#ffd76a}.tema-varal i.luz:nth-child(4n+3){--c:#3be08f}.tema-varal i.luz:nth-child(4n){--c:#6fdcff}
+.tema-selo{position:fixed;right:14px;bottom:14px;z-index:1400;display:flex;gap:8px;align-items:center;padding:7px 13px;border-radius:99px;font:600 12px/1.2 system-ui,sans-serif;color:#fff;background:rgba(9,14,24,.92);border:1px solid var(--tema);box-shadow:0 0 18px -4px var(--tema);animation:temaSobe .8s ease}
+.tema-selo .tema-ico{font-size:16px;color:var(--tema)}
+.tema-selo a{color:var(--tema);font-weight:700}
+.tema-aviso{position:fixed;left:50%;transform:translateX(-50%);bottom:max(84px,env(safe-area-inset-bottom));z-index:1500;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 24px);padding:10px 14px;border-radius:12px;background:#16213a;border:1px solid var(--tema,#3b82f6);color:#eef3ff;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.tema-aviso button{background:none;border:0;color:var(--tema,#93c5fd);font:700 12px system-ui,sans-serif;cursor:pointer}
+.tema-marca{position:relative;display:inline-flex;flex:none}
+.tema-marca>span{position:absolute;right:-7px;top:-8px;font-size:17px;color:var(--tema);filter:drop-shadow(0 0 5px var(--tema));animation:temaPendulo 3s ease-in-out infinite;pointer-events:none}
+.tema-marca>span.gorro{width:74%;top:-38%;left:38%;right:auto;transform:rotate(14deg);filter:none;animation:none}
+.tema-marca>span.gorro svg{display:block;width:100%;height:auto}
+.tema-especial{display:inline-flex;gap:8px;align-items:center;margin:0 0 6px;padding:7px 14px;border-radius:99px;border:1px solid var(--tema);background:color-mix(in srgb,var(--tema) 18%,transparent);color:#fff;font-size:12.5px;font-weight:600;animation:temaSobe .9s cubic-bezier(.34,1.56,.64,1) backwards}
+.tema-especial .tema-ico{font-size:16px;color:var(--tema)}
+.tema-clique{position:fixed;z-index:9999;pointer-events:none;font-size:14px;margin:-7px;color:var(--tema);animation:temaClique .7s ease-out forwards}
+.tema-clique svg,.tema-p svg{display:block}
+
+/* ── animações dos ícones (uma por clima) ── */
+.tema-cena{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:24}
+.tema-p{position:absolute;left:var(--x);top:0;font-size:var(--s);color:var(--tema);opacity:0;animation:var(--t) linear var(--a) infinite}
+[data-anim="neve"] .tema-p{animation-name:temaNeve}
+[data-anim="petalas"] .tema-p{animation-name:temaPetala}
+[data-anim="confete"] .tema-p{animation-name:temaConfete;animation-duration:calc(var(--t) * .6)}
+[data-anim="subir"] .tema-p,[data-anim="brasas"] .tema-p,[data-anim="baloes"] .tema-p{animation-name:temaSubir}
+[data-anim="brasas"] .tema-p{animation-name:temaBrasa;animation-duration:calc(var(--t) * .7)}
+[data-anim="baloes"] .tema-p{font-size:calc(var(--s) * 1.7);animation-duration:calc(var(--t) * 1.4)}
+[data-anim="girar"] .tema-p{animation-name:temaGirar}
+[data-anim="quicar"] .tema-p{top:auto;bottom:6px;animation:temaQuicar calc(var(--t) / 6) cubic-bezier(.3,0,.5,1) var(--a) infinite alternate}
+[data-anim="fogos"] .tema-p{top:var(--y);font-size:calc(var(--s) * 2.4);animation:temaFogos calc(var(--t) / 4) ease-out var(--a) infinite}
+[data-anim="cintilar"] .tema-p,[data-anim="suave"] .tema-p{top:var(--y);animation:temaCintila calc(var(--t) / 3) ease-in-out var(--a) infinite}
+[data-anim="suave"] .tema-p{animation-duration:calc(var(--t) * .7)}
+[data-anim="balanco"] .tema-p{top:-4px;transform-origin:50% -40px;animation:temaBalanco calc(var(--t) / 3) ease-in-out var(--a) infinite}
+[data-anim="voar"] .tema-p{left:0;top:var(--y);font-size:calc(var(--s) * 1.5);animation:temaVoar var(--t) linear var(--a) infinite}
+@keyframes temaNeve{0%{transform:translate3d(0,-30px,0);opacity:0}8%{opacity:.75}50%{transform:translate3d(calc(var(--d) * 40px),50vh,0) rotate(180deg)}100%{transform:translate3d(0,105vh,0) rotate(360deg);opacity:.6}}
+@keyframes temaPetala{0%{transform:translate3d(0,-30px,0) rotate(0);opacity:0}8%{opacity:.7}35%{transform:translate3d(calc(var(--d) * 70px),35vh,0) rotate(140deg) scaleX(.4)}70%{transform:translate3d(calc(var(--d) * -50px),70vh,0) rotate(260deg)}100%{transform:translate3d(30px,105vh,0) rotate(400deg) scaleX(.4);opacity:.4}}
+@keyframes temaConfete{0%{transform:translate3d(0,-30px,0) rotate3d(1,1,0,0);opacity:0}6%{opacity:.85}100%{transform:translate3d(calc(var(--d) * 90px),105vh,0) rotate3d(1,1,1,1440deg);opacity:.8}}
+@keyframes temaSubir{0%{transform:translate3d(0,105vh,0);opacity:0}10%{opacity:.65}50%{transform:translate3d(calc(var(--d) * 35px),50vh,0) scale(1.2)}100%{transform:translate3d(0,-60px,0);opacity:0}}
+@keyframes temaBrasa{0%{transform:translate3d(0,105vh,0) scale(1);opacity:0}8%{opacity:.9}30%{opacity:.35}45%{opacity:.85;transform:translate3d(calc(var(--d) * 30px),60vh,0) scale(.8)}100%{transform:translate3d(calc(var(--d) * -40px),15vh,0) scale(.3);opacity:0}}
+@keyframes temaGirar{0%{transform:translate3d(0,-30px,0) rotate(0);opacity:0}10%{opacity:.55}100%{transform:translate3d(0,105vh,0) rotate(calc(var(--d) * 900deg));opacity:.3}}
+@keyframes temaQuicar{from{transform:translateY(-110px) scale(.94,1.06);opacity:.75}to{transform:translateY(0) scale(1.12,.86);opacity:.75}}
+@keyframes temaFogos{0%{transform:scale(0) rotate(0);opacity:0}25%{opacity:.95}70%{transform:scale(1.15) rotate(25deg);opacity:.35}100%{transform:scale(1.4) translateY(14px);opacity:0}}
+@keyframes temaCintila{0%,100%{transform:scale(.6);opacity:.08}50%{transform:scale(1.15) rotate(calc(var(--d) * 18deg));opacity:.6}}
+@keyframes temaBalanco{0%,100%{transform:rotate(16deg);opacity:.6}50%{transform:rotate(-16deg);opacity:.6}}
+@keyframes temaVoar{0%{transform:translate3d(-40px,0,0) scaleY(1);opacity:0}5%{opacity:.8}25%{transform:translate3d(25vw,-40px,0) scaleY(.6)}50%{transform:translate3d(50vw,20px,0) scaleY(1)}75%{transform:translate3d(75vw,-30px,0) scaleY(.6)}100%{transform:translate3d(108vw,10px,0);opacity:.7}}
+@keyframes temaFaixa{to{background-position:-200% 0}}
+@keyframes temaPulsa{50%{transform:scale(1.18) rotate(8deg);opacity:.75}}
+@keyframes temaPendulo{0%,100%{transform:rotate(9deg)}50%{transform:rotate(-9deg)}}
+@keyframes temaPisca{50%{opacity:.25}}
+@keyframes temaClique{to{transform:translate(var(--x),var(--y)) rotate(180deg) scale(.3);opacity:0}}
+@keyframes temaSobe{from{opacity:0;translate:0 14px}}
+
+/* ── entrada dos cartões muda com o clima (usa translate/scale/rotate para não brigar com o hover) ── */
+html[data-tema] :is(.card,.stat-card,.stat,.server-card,.sys-tile,.lp-card,.course){animation:temaEntraSobe .6s cubic-bezier(.16,1,.3,1) backwards}
+html[data-tema]:is([data-anim="confete"],[data-anim="petalas"],[data-anim="balanco"]) :is(.card,.stat-card,.stat,.server-card,.sys-tile,.lp-card,.course){animation-name:temaEntraGira}
+html[data-tema]:is([data-anim="baloes"],[data-anim="quicar"],[data-anim="subir"]) :is(.card,.stat-card,.stat,.server-card,.sys-tile,.lp-card,.course){animation:temaEntraPula .7s cubic-bezier(.34,1.56,.64,1) backwards}
+html[data-tema]:is([data-anim="fogos"],[data-anim="cintilar"],[data-anim="neve"]) :is(.card,.stat-card,.stat,.server-card,.sys-tile,.lp-card,.course){animation-name:temaEntraZoom}
+html[data-tema][data-anim="voar"] :is(.card,.stat-card,.stat,.server-card,.sys-tile,.lp-card,.course){animation-name:temaEntraLado}
+@keyframes temaEntraSobe{from{opacity:0;translate:0 18px}}
+@keyframes temaEntraGira{from{opacity:0;rotate:-3deg;translate:-18px 14px}}
+@keyframes temaEntraPula{from{opacity:0;scale:.82;translate:0 30px}}
+@keyframes temaEntraZoom{from{opacity:0;scale:.9;filter:brightness(2.2)}}
+@keyframes temaEntraLado{from{opacity:0;translate:-40px 0;filter:blur(6px)}}
+
+/* nada cai em cima de um QR Code: a câmera precisa ler */
+body:has(.qr) .tema-cena,body:has(.qr) .tema-varal{display:none}
+@media(max-width:900px){.tema-selo{right:auto;bottom:96px;left:50%;transform:translateX(-50%);white-space:nowrap}.tema-selo.previa{bottom:auto;top:70px}}
+@media(prefers-reduced-motion:reduce){.tema-cena{display:none}.tema-faixa,.tema-varal i,.tema-varal i.luz,.tema-marca>span,html[data-tema] :is(h1,.page-title,.lp-section h2)::after,html[data-tema] :is(.card,.stat-card,.stat,.server-card,.sys-tile,.lp-card,.course){animation:none !important}}
+
+/* ── extras do Natal (página inicial) ── */
+.xm-star{transform-origin:200px -6px;animation:starIn 1.2s cubic-bezier(.34,1.56,.64,1) 1.5s backwards,twinkle 2.4s ease-in-out 2.8s infinite}
+@keyframes starIn{from{opacity:0;transform:translateY(-200px) rotate(360deg) scale(2.5)}}
+@keyframes twinkle{50%{transform:scale(1.18) rotate(10deg)}}
+.xm-ball{animation:starIn 1.2s cubic-bezier(.16,1,.3,1) 1.2s backwards,swing 3.6s ease-in-out 2.4s infinite;transform-box:fill-box;transform-origin:50% 0}
+.xm-ball.b1{animation-delay:1.35s,2.9s}.xm-ball.b2{animation-delay:1.5s,3.3s}.xm-ball.b3{animation-delay:1.65s,2.6s}
+@keyframes swing{0%,100%{transform:rotate(9deg)}50%{transform:rotate(-9deg)}}
+.xm-sleigh{position:absolute;top:86px;left:0;width:200px;color:#ffe9ab;opacity:0;pointer-events:none;z-index:2;animation:fly 16s linear 2.5s infinite}
+@keyframes fly{0%{transform:translate(-220px,50px) rotate(-4deg);opacity:.85}30%{transform:translate(50vw,-14px)}55%{transform:translate(calc(100vw + 40px),24px) rotate(4deg);opacity:.85}56%,100%{opacity:0;transform:translate(-220px,50px)}}
+.lp-hero.paused .xm-sleigh{animation-play-state:paused}
+@media(max-width:900px){.xm-sleigh{width:130px}}
+@media(prefers-reduced-motion:reduce){.xm-star,.xm-ball{animation:none !important}.xm-sleigh{display:none}}
