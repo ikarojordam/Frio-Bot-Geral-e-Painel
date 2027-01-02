@@ -1,6 +1,6 @@
 'use strict';
 /* Central do Site (Dono, Dev e Administrador): tudo o que se configura, separado em abas. */
-const ABAS_CENTRAL = { visao: 'Visão geral', site: 'Site', aparencia: 'Aparência', atendimento: 'Atendimento', seguranca: 'Segurança', logs: 'Logs', academy: 'Academy' };
+const ABAS_CENTRAL = { visao: 'Visão geral', site: 'Site', aparencia: 'Aparência', atendimento: 'Atendimento', manager: 'Personalizar Manager', seguranca: 'Segurança', logs: 'Logs', academy: 'Academy' };
 
 const chave = (nome, titulo, texto, ligado) => `<label class="card switch"><span><b>${titulo}</b><small>${texto}</small></span><input type="checkbox" name="${nome}" ${ligado ? 'checked' : ''}></label>`;
 const numero = (nome, titulo, valor, min, max) => `<label>${titulo}<input type="number" name="${nome}" value="${Number(valor)}" min="${min}" max="${max}" required></label>`;
@@ -25,6 +25,7 @@ const CENTRAL = {
   visao: (box) => abaVisao(box),
   aparencia: (box) => abaAparencia(box),
   logs: (box) => abaLogs(box),
+  manager: (box) => abaManager(box),
 
   async site(box) {
     const { site: s } = await api('/api/sistema/site');
@@ -64,9 +65,10 @@ const CENTRAL = {
 
 route(/^\/central(?:\/([a-z]+))?$/, async (view, [pedida]) => {
   if (!ME.chefe) throw new Error('Área restrita a Dono, Dev e Administrador.');
-  const aba = Object.hasOwn(CENTRAL, pedida || '') ? pedida : 'visao';
+  const pode = (k) => k !== 'manager' || ME.dev; // perfil do bot: só Dono e Dev
+  const aba = Object.hasOwn(CENTRAL, pedida || '') && pode(pedida) ? pedida : 'visao';
   view.innerHTML = `<header class="head"><h1>Central do Site</h1></header>
-    <nav class="tabs" aria-label="Seções">${Object.entries(ABAS_CENTRAL).map(([k, n]) => `<a href="/central/${k}" data-link class="${k === aba ? 'on' : ''}">${n}</a>`).join('')}</nav>
+    <nav class="tabs" aria-label="Seções">${Object.entries(ABAS_CENTRAL).filter(([k]) => pode(k)).map(([k, n]) => `<a href="/central/${k}" data-link class="${k === aba ? 'on' : ''}">${n}</a>`).join('')}</nav>
     <div id="aba" class="stack"><div class="skeleton"><i></i><i></i></div></div>`;
   $('.tabs .on', view)?.scrollIntoView({ block: 'nearest', inline: 'center' });
   await CENTRAL[aba]($('#aba', view));

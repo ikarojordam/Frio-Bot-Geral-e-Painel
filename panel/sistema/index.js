@@ -2,6 +2,7 @@
 // Dev e Dono: logs por categoria com webhooks, temas, saúde do sistema e respostas prontas.
 const path = require('path');
 const { TEMAS, ativo } = require('../public/assets/temas/datas');
+const manager = require('./manager');
 
 const CATEGORIAS = {
   seguranca: 'Segurança', acessos: 'Acessos', usuarios: 'Usuários', tickets: 'Tickets', pagamentos: 'Pagamentos',
@@ -115,6 +116,21 @@ module.exports = function sistema(app, deps) {
     await gravar('site', novo);
     await audit(req, 'configuracao_do_site_alterada', { metadata: { reason: Object.keys(b).join(',') } });
     return { site: novo };
+  }));
+
+  // ── perfil do bot (só Dono e Dev) ──
+  const DONO = guard(['dev']);
+  const lerMeta = async (chave) => {
+    const linha = await q(supaAdmin.from('bot_meta').select('value').eq('key', chave).maybeSingle());
+    try { return JSON.parse(linha?.value || '{}'); } catch { return {}; }
+  };
+  app.get(`${api}/manager`, DONO, h(async () => ({ config: { ...manager.PADRAO, ...(await lerMeta('manager_config')) }, estado: await lerMeta('manager_estado') })));
+  app.put(`${api}/manager`, DONO, rateLimit(30, 60 * 60 * 1000), h(async (req) => {
+    const config = manager.validar(req.body || {}, { ...manager.PADRAO, ...(await lerMeta('manager_config')) }, fail);
+    config.salvo_em = Date.now();
+    await q(supaAdmin.from('bot_meta').upsert({ key: 'manager_config', value: JSON.stringify(config), updated_at: new Date().toISOString() }, { onConflict: 'key' }));
+    await audit(req, 'perfil_do_bot_alterado', { metadata: { reason: Object.keys(req.body || {}).join(',') } });
+    return { config };
   }));
 
   // ── logs ──
